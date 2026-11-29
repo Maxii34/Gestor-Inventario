@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { IconType } from 'react-icons';
+import { FaWhatsapp } from 'react-icons/fa6';
 import {
   LuArrowRight,
   LuBookOpen,
@@ -890,6 +891,16 @@ export default function Home() {
             <LuArrowRight aria-hidden="true" size={16} />
           </a>
         </div>
+
+        <a
+          href={enlaces.whatsappConsulta}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={contacto.ariaWhatsapp}
+          className="fixed bottom-24 right-4 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg shadow-emerald-950/25 ring-1 ring-black/5 transition-transform duration-200 hover:scale-105 hover:bg-[#1ebe57] active:scale-95 focus-visible:outline-offset-4 sm:bottom-6 sm:right-6"
+        >
+          <FaWhatsapp aria-hidden="true" size={30} />
+        </a>
       </main>
     </>
   );
