@@ -1,30 +1,32 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { IconType } from 'react-icons';
+import { FaWhatsapp } from 'react-icons/fa6';
 import {
   LuArrowRight,
-  LuBell,
+  LuBookOpen,
   LuBoxes,
-  LuCalculator,
-  LuChartBar,
   LuCheck,
   LuChevronDown,
+  LuCircleMinus,
   LuClock3,
-  LuCreditCard,
-  LuDatabase,
-  LuGlobe,
-  LuMenu,
+  LuLayoutGrid,
+  LuMail,
   LuMessageCircle,
-  LuPackage,
-  LuScanBarcode,
+  LuMonitorSmartphone,
+  LuPawPrint,
+  LuScanLine,
   LuShieldCheck,
-  LuShoppingCart,
-  LuUndo2,
-  LuUpload,
-  LuUsers,
-  LuX,
+  LuShirt,
+  LuShoppingBasket,
+  LuSparkles,
+  LuStore,
+  LuWrench,
 } from 'react-icons/lu';
 import { Captura } from '@/components/landing/Captura';
+import { ICONOS_FUNCIONALIDADES } from '@/components/landing/iconos';
+import { LandingHeader } from '@/components/landing/LandingHeader';
+import { ScrollTimeline } from '@/components/landing/ScrollTimeline';
 import { BrandLockup } from '@/components/ui/BrandLockup';
 import {
   accesibilidad,
@@ -34,12 +36,11 @@ import {
   comoEmpezar,
   contacto,
   ctaFinal,
-  encabezado,
   enlaceWhatsApp,
   enlaces,
   formatearPesos,
+  funcionalidades,
   funcionesDetalle,
-  funcionesResumen,
   funcionesSeccion,
   heroe,
   limitaciones,
@@ -49,6 +50,8 @@ import {
   planes,
   planesSeccion,
   preguntasFrecuentes,
+  vistaPrevia,
+  type Funcionalidad,
   type FuncionalidadIcono,
 } from '@/content/site';
 import {
@@ -60,35 +63,162 @@ import {
   SITE_URL,
 } from '@/lib/seo';
 
-const ICONOS_FUNCIONALIDADES: Record<FuncionalidadIcono, IconType> = {
-  productos: LuPackage,
-  stock: LuBoxes,
-  ventas: LuShoppingCart,
-  anulacion: LuUndo2,
-  costo: LuCalculator,
-  codigo: LuScanBarcode,
-  estadisticas: LuChartBar,
-  equipo: LuUsers,
-  suscripcion: LuBell,
-  datos: LuDatabase,
-  carga: LuUpload,
-  acceso: LuGlobe,
+const CONTENEDOR = 'mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8';
+const SECCION = 'scroll-mt-24 py-20 sm:py-28';
+const ETIQUETA =
+  'inline-flex items-center gap-2 rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-orange-800';
+const TITULO =
+  'mt-5 font-heading text-3xl font-bold tracking-tight text-stone-950 sm:text-4xl lg:text-[2.75rem] lg:leading-[1.1]';
+const PARRAFO = 'mt-4 text-base leading-7 text-stone-600 sm:text-lg sm:leading-8';
+const BOTON =
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition-all duration-200';
+const BOTON_PRIMARIO = `${BOTON} bg-orange-700 text-white shadow-lg shadow-orange-900/15 hover:bg-orange-800 hover:shadow-xl hover:shadow-orange-900/20 active:translate-y-px`;
+const BOTON_SECUNDARIO = `${BOTON} border border-stone-300 bg-white/80 text-stone-800 hover:border-stone-400 hover:bg-white`;
+const ICONO_CAJA =
+  'flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-orange-700 ring-1 ring-orange-100';
+const PUNTO =
+  'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-700 ring-1 ring-orange-100';
+
+const ICONOS_SENALES: IconType[] = [LuLayoutGrid, LuMonitorSmartphone, LuScanLine];
+
+const ICONOS_RUBROS: Record<string, IconType> = {
+  Kioscos: LuStore,
+  Almacenes: LuShoppingBasket,
+  Ferreterías: LuWrench,
+  'Tiendas de ropa': LuShirt,
+  Perfumerías: LuSparkles,
+  'Pet shops': LuPawPrint,
+  Librerías: LuBookOpen,
+  'Negocios de barrio': LuStore,
 };
 
-const CONTENEDOR = 'mx-auto max-w-7xl px-4 sm:px-8';
-const SECCION = 'scroll-mt-24 py-20 sm:py-24';
-const ETIQUETA = 'text-sm font-semibold uppercase tracking-wide text-indigo-700';
-const TITULO = 'mt-4 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl';
-const PARRAFO = 'mt-4 text-base leading-7 text-zinc-700';
-const TARJETA = 'revelar tarjeta sombra-tarjeta rounded-2xl border border-zinc-200 bg-white';
-const BOTON =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl px-6 text-sm font-semibold transition-colors';
-const BOTON_PRIMARIO = `${BOTON} bg-indigo-600 text-white hover:bg-indigo-700`;
-const BOTON_SECUNDARIO = `${BOTON} border border-zinc-300 bg-white text-zinc-800 hover:border-zinc-400 hover:bg-zinc-50`;
-const ICONO_CAJA =
-  'flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-700';
-const PUNTO =
-  'flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700';
+const BENTO_KEYS: FuncionalidadIcono[] = [
+  'ventas',
+  'stock',
+  'codigo',
+  'estadisticas',
+  'productos',
+  'equipo',
+  'costo',
+];
+
+const BENTO_SPANS: Partial<Record<FuncionalidadIcono, string>> = {
+  ventas: 'sm:col-span-2',
+  estadisticas: 'sm:col-span-2',
+};
+
+function VisualVentas() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mt-6 rounded-2xl border border-stone-200 bg-stone-50/80 p-4"
+    >
+      <div className="flex items-center justify-between text-[11px] font-semibold text-stone-500">
+        <span>Venta de mostrador</span>
+        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">
+          Cobrada
+        </span>
+      </div>
+      <div className="mt-3 space-y-2">
+        {[72, 54, 84].map((ancho) => (
+          <div key={ancho} className="flex items-center justify-between gap-3">
+            <span
+              className="h-2 rounded-full bg-stone-200"
+              style={{ width: `${ancho}%` }}
+            />
+            <span className="h-2 w-10 rounded-full bg-stone-200" />
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex items-center justify-between border-t border-stone-200 pt-3">
+        <span className="h-2 w-16 rounded-full bg-stone-300" />
+        <span className="h-3 w-20 rounded-full bg-orange-200" />
+      </div>
+    </div>
+  );
+}
+
+function VisualStock() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mt-6 space-y-3 rounded-2xl border border-stone-200 bg-stone-50/80 p-4"
+    >
+      {[82, 48, 66].map((nivel) => (
+        <div key={nivel} className="space-y-1.5">
+          <div className="flex items-center justify-between">
+            <span className="h-2 w-14 rounded-full bg-stone-200" />
+            <span className="h-2 w-6 rounded-full bg-stone-200" />
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-stone-200/70">
+            <span
+              className="block h-full rounded-full bg-orange-600"
+              style={{ width: `${nivel}%` }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function VisualCodigo() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mt-6 flex h-24 items-center justify-center gap-0.75 rounded-2xl border border-stone-200 bg-white p-4"
+    >
+      {[42, 68, 34, 82, 52, 30, 74, 46, 88, 38, 60, 32, 78, 44, 58, 36, 70, 48].map(
+        (alto, indice) => (
+          <span
+            key={`${alto}-${indice}`}
+            className="w-0.75 rounded-full bg-stone-800"
+            style={{ height: `${alto}%` }}
+          />
+        ),
+      )}
+    </div>
+  );
+}
+
+function VisualEstadisticas() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mt-6 flex h-28 items-end gap-2 rounded-2xl border border-stone-200 bg-stone-50/80 p-4"
+    >
+      {[38, 62, 50, 78, 56, 92].map((alto, indice) => (
+        <span
+          key={`${alto}-${indice}`}
+          className={`flex-1 rounded-t-md ${
+            indice === 5 ? 'bg-orange-700' : 'bg-orange-300'
+          }`}
+          style={{ height: `${alto}%` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function VisualFuncion({ tipo }: { tipo: FuncionalidadIcono }) {
+  if (tipo === 'ventas') return <VisualVentas />;
+  if (tipo === 'stock') return <VisualStock />;
+  if (tipo === 'codigo') return <VisualCodigo />;
+  if (tipo === 'estadisticas') return <VisualEstadisticas />;
+  return null;
+}
+
+const itemsBento = BENTO_KEYS.map((clave) =>
+  funcionalidades.find((funcionalidad) => funcionalidad.icono === clave),
+).filter((funcionalidad): funcionalidad is Funcionalidad => Boolean(funcionalidad));
+
+const pasosFunciones = funcionesDetalle.map((funcionalidad) => ({
+  titulo: funcionalidad.titulo,
+  texto: funcionalidad.descripcion,
+  puntos: funcionalidad.puntos,
+  icono: funcionalidad.icono,
+  imagen: funcionalidad.captura,
+}));
 
 export const metadata: Metadata = {
   title: { absolute: SITE_TITLE },
@@ -143,601 +273,614 @@ export default function Home() {
           __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <main className="min-h-screen overflow-x-clip bg-white pb-20 text-zinc-900 sm:pb-0">
+      <main className="landing min-h-screen overflow-x-clip bg-[#fffaf5] pb-20 text-stone-900 sm:pb-0">
         <a href="#contenido" className="saltar-contenido">
           {accesibilidad.saltarContenido}
         </a>
-        <header className="sticky top-0 z-20 border-b border-zinc-200 bg-white/95 backdrop-blur">
-        <div className={`${CONTENEDOR} flex h-16 items-center justify-between gap-4`}>
-          <Link
-            href="/"
-            aria-label={encabezado.ariaInicio}
-            className="inline-flex min-h-11 items-center"
-          >
-            <BrandLockup size="sm" />
-          </Link>
-          <nav
-            aria-label={encabezado.ariaNavegacion}
-            className="hidden items-center gap-2 lg:flex"
-          >
-            {navegacion.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className="flex min-h-11 items-center rounded-2xl px-4 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
-              >
-                {item.etiqueta}
-              </a>
-            ))}
-          </nav>
-          <div className="flex items-center gap-2">
-            <Link
-              href={enlaces.login}
-              className="flex min-h-11 items-center rounded-2xl px-4 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
-            >
-              {encabezado.ingresar}
-            </Link>
-            <a
-              href={enlaces.whatsappProbar}
-              target="_blank"
-              rel="noreferrer"
-              className="hidden min-h-12 items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 sm:inline-flex"
-            >
-              {encabezado.probar}
-            </a>
-            <details className="relative lg:hidden">
-              <summary
-                aria-label={encabezado.menu}
-                className="flex h-11 w-11 cursor-pointer list-none items-center justify-center rounded-2xl border border-zinc-300 text-zinc-700 marker:content-none [&::-webkit-details-marker]:hidden"
-              >
-                <LuMenu aria-hidden="true" size={20} />
-              </summary>
-              <div className="sombra-tarjeta absolute right-0 top-full z-30 mt-2 w-64 rounded-2xl border border-zinc-200 bg-white p-4">
-                <nav aria-label={encabezado.ariaNavegacion} className="grid gap-2">
-                  {navegacion.map((item) => (
-                    <a
-                      key={item.href}
-                      href={item.href}
-                      className="flex min-h-11 items-center rounded-2xl px-4 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 hover:text-zinc-950"
-                    >
-                      {item.etiqueta}
-                    </a>
-                  ))}
-                  <Link
-                    href={enlaces.login}
-                    className="flex min-h-11 items-center rounded-2xl px-4 text-sm font-semibold text-zinc-800 transition-colors hover:bg-zinc-100"
-                  >
-                    {encabezado.ingresar}
-                  </Link>
-                  <a
-                    href={enlaces.whatsappProbar}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`${BOTON_PRIMARIO} w-full px-4`}
-                  >
-                    {encabezado.probar}
-                  </a>
-                </nav>
-              </div>
-            </details>
-          </div>
-        </div>
-      </header>
 
-      <section
-        id="contenido"
-        tabIndex={-1}
-        className="relative isolate scroll-mt-24 overflow-hidden bg-white py-16 sm:py-24"
-      >
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-indigo-50 via-white to-white"
-        />
-        <div
-          className={`${CONTENEDOR} grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16`}
+        <LandingHeader />
+
+        <section
+          id="contenido"
+          tabIndex={-1}
+          className="relative isolate overflow-hidden pt-14 pb-20 sm:pt-20 sm:pb-28"
         >
-          <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-2xl border border-indigo-100 bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-700">
-              <span className="h-2 w-2 rounded-full bg-indigo-500" />
-              {heroe.etiqueta}
-            </span>
-            <h1 className="mt-8 text-4xl font-bold tracking-tight text-zinc-950 sm:text-5xl lg:text-6xl">
-              {heroe.titulo}{' '}
-              <span className="text-indigo-600">{heroe.tituloDestacado}</span>
-            </h1>
-            <p className="mt-6 max-w-prose text-lg leading-8 text-zinc-700">
-              {heroe.descripcion}
-            </p>
-            <div className="mt-8 flex flex-col gap-4 sm:flex-row">
-              <a
-                href={enlaces.whatsappProbar}
-                target="_blank"
-                rel="noreferrer"
-                className={BOTON_PRIMARIO}
-              >
-                {heroe.ctaPrincipal}
-                <LuArrowRight aria-hidden="true" size={16} />
-              </a>
-              <a href={enlaces.funciones} className={BOTON_SECUNDARIO}>
-                {heroe.ctaSecundario}
-              </a>
-            </div>
-            <p className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-emerald-700">
-              <LuCheck aria-hidden="true" size={16} />
-              {heroe.nota}
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-4 text-sm text-zinc-700">
-              {heroe.senales.map((senal) => (
-                <span key={senal} className="inline-flex items-center gap-2">
-                  <LuCheck aria-hidden="true" className="text-emerald-600" size={16} />
-                  {senal}
+          <div aria-hidden="true" className="fondo-grilla absolute inset-0 -z-10 opacity-70" />
+          <div
+            aria-hidden="true"
+            className="absolute -left-32 top-8 -z-10 h-72 w-72 rounded-full bg-orange-200/40 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="absolute -right-24 top-44 -z-10 h-80 w-80 rounded-full bg-amber-200/40 blur-3xl"
+          />
+
+          <div
+            className={`${CONTENEDOR} grid items-center gap-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16`}
+          >
+            <div className="max-w-2xl">
+              <span className={ETIQUETA}>
+                <span className="h-1.5 w-1.5 rounded-full bg-orange-600" />
+                {heroe.etiqueta}
+              </span>
+              <h1 className="mt-6 font-heading text-4xl font-bold leading-[1.08] tracking-tight text-stone-950 sm:text-5xl lg:text-6xl">
+                {heroe.titulo}{' '}
+                <span className="relative inline-block text-orange-700">
+                  {heroe.tituloDestacado}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 -bottom-1 h-2 rounded-full bg-orange-200/70 sm:-bottom-1.5 sm:h-3"
+                  />
                 </span>
-              ))}
+              </h1>
+              <p className="mt-6 max-w-prose text-lg leading-8 text-stone-600">
+                {heroe.descripcion}
+              </p>
+
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <a
+                  href={enlaces.whatsappProbar}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={BOTON_PRIMARIO}
+                >
+                  {heroe.ctaPrincipal}
+                  <LuArrowRight aria-hidden="true" size={16} />
+                </a>
+                <a href={enlaces.funciones} className={BOTON_SECUNDARIO}>
+                  {heroe.ctaSecundario}
+                </a>
+              </div>
+
+              <p className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-700">
+                <LuCheck aria-hidden="true" size={16} />
+                {heroe.nota}
+              </p>
+
+              <ul className="mt-7 flex flex-wrap gap-2">
+                {heroe.senales.map((senal, indice) => {
+                  const Icono = ICONOS_SENALES[indice] ?? LuCheck;
+                  return (
+                    <li
+                      key={senal}
+                      className="inline-flex items-center gap-2 rounded-full border border-stone-200 bg-white/70 px-3.5 py-2 text-xs font-semibold text-stone-700 sm:text-sm"
+                    >
+                      <Icono aria-hidden="true" className="text-orange-700" size={16} />
+                      {senal}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="relative mx-auto w-full max-w-xl pb-14 sm:pb-16">
+              <div
+                aria-hidden="true"
+                className="absolute inset-6 -z-10 rounded-[2.5rem] bg-linear-to-br from-orange-200/60 via-white to-amber-100/70 blur-2xl"
+              />
+              <div className="relative rounded-4xl border border-stone-200/80 bg-white/70 p-2 sombra-elevada backdrop-blur">
+                <Captura
+                  {...capturas.heroEscritorio}
+                  marco="navegador"
+                  prioridad
+                  textoNoDisponible={capturas.noDisponible}
+                  className="w-full"
+                />
+              </div>
+              <div className="absolute -bottom-2 -left-3 w-28 -rotate-6 sm:-left-8 sm:w-36">
+                <Captura
+                  {...capturas.heroCelular}
+                  marco="telefono"
+                  textoNoDisponible={capturas.noDisponible}
+                />
+              </div>
+              <div className="absolute -right-2 top-6 hidden items-center gap-2 rounded-full border border-stone-200 bg-white/95 px-3 py-2 text-xs font-semibold text-stone-700 shadow-lg sm:flex">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                {vistaPrevia.estado}
+              </div>
             </div>
           </div>
+        </section>
 
-          <div className="relative mx-auto w-full max-w-xl pb-16 sm:pb-20">
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 -z-10 bg-linear-to-br from-indigo-100 via-white to-emerald-50 blur-2xl"
-            />
-            <Captura
-              {...capturas.heroEscritorio}
-              marco="navegador"
-              prioridad
-              textoNoDisponible={capturas.noDisponible}
-              className="w-full"
-            />
-            <div className="absolute -bottom-2 -left-2 w-32 -rotate-6 sm:-left-6 sm:w-40">
-              <Captura
-                {...capturas.heroCelular}
-                marco="telefono"
+        <section id={funcionesSeccion.id} className={`${SECCION} bg-[#faf7f2]`}>
+          <div className={CONTENEDOR}>
+            <div className="max-w-2xl">
+              <p className={ETIQUETA}>{funcionesSeccion.etiqueta}</p>
+              <h2 className={TITULO}>{funcionesSeccion.titulo}</h2>
+              <p className={PARRAFO}>{funcionesSeccion.descripcion}</p>
+            </div>
+
+            <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {itemsBento.map((funcionalidad) => {
+                const Icono = ICONOS_FUNCIONALIDADES[funcionalidad.icono];
+                return (
+                  <article
+                    key={funcionalidad.titulo}
+                    className={`revelar group flex flex-col rounded-3xl border border-stone-200/80 bg-white p-6 sombra-suave transition-all duration-200 hover:-translate-y-1 hover:border-orange-200 hover:shadow-xl hover:shadow-stone-900/10 ${
+                      BENTO_SPANS[funcionalidad.icono] ?? ''
+                    }`}
+                  >
+                    <span className={ICONO_CAJA}>
+                      <Icono aria-hidden="true" size={20} />
+                    </span>
+                    <h3 className="mt-5 font-heading text-lg font-semibold text-stone-950">
+                      {funcionalidad.titulo}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-stone-600">
+                      {funcionalidad.descripcion}
+                    </p>
+                    <VisualFuncion tipo={funcionalidad.icono} />
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="mt-20 sm:mt-24">
+              <ScrollTimeline
+                pasos={pasosFunciones}
                 textoNoDisponible={capturas.noDisponible}
               />
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section id={funcionesSeccion.id} className={`${SECCION} bg-zinc-50`}>
-        <div className={CONTENEDOR}>
-          <div className="mx-auto max-w-2xl text-center">
-            <p className={ETIQUETA}>{funcionesSeccion.etiqueta}</p>
-            <h2 className={TITULO}>{funcionesSeccion.titulo}</h2>
-            <p className={`${PARRAFO} mx-auto max-w-prose`}>
-              {funcionesSeccion.descripcion}
-            </p>
-          </div>
+        <section id={enlaces.beneficios.slice(1)} className={`${SECCION} bg-[#fffaf5]`}>
+          <div className={CONTENEDOR}>
+            <div className="max-w-2xl">
+              <p className={ETIQUETA}>{beneficios.etiqueta}</p>
+              <h2 className={TITULO}>{beneficios.titulo}</h2>
+              <p className={PARRAFO}>{beneficios.descripcion}</p>
+            </div>
 
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {funcionesResumen.map((funcionalidad) => {
-              const Icono = ICONOS_FUNCIONALIDADES[funcionalidad.icono];
-
-              return (
-                <article key={funcionalidad.titulo} className={`${TARJETA} p-6`}>
-                  <span className={ICONO_CAJA}>
-                    <Icono aria-hidden="true" size={20} />
-                  </span>
-                  <h3 className="mt-6 text-lg font-semibold text-zinc-950">
-                    {funcionalidad.titulo}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-zinc-700">
-                    {funcionalidad.descripcion}
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-
-          <div className="mt-16 space-y-16 sm:mt-20 sm:space-y-20">
-            {funcionesDetalle.map((funcionalidad, indice) => {
-              const Icono = ICONOS_FUNCIONALIDADES[funcionalidad.icono];
-              const invertida = indice % 2 === 1;
-
-              return (
-                <article
-                  key={funcionalidad.titulo}
-                  className="revelar grid items-center gap-8 md:grid-cols-2 md:gap-12"
-                >
-                  <div className={invertida ? 'md:order-2' : ''}>
-                    <Captura
-                      {...funcionalidad.captura}
-                      marco="navegador"
-                      textoNoDisponible={capturas.noDisponible}
-                    />
-                  </div>
-                  <div className={invertida ? 'md:order-1' : ''}>
-                    <span className={ICONO_CAJA}>
-                      <Icono aria-hidden="true" size={20} />
-                    </span>
-                    <h3 className="mt-6 text-2xl font-semibold tracking-tight text-zinc-950">
-                      {funcionalidad.titulo}
-                    </h3>
-                    <p className={`${PARRAFO} max-w-prose`}>
-                      {funcionalidad.descripcion}
-                    </p>
-                    <ul className="mt-6 grid gap-4">
-                      {funcionalidad.puntos.map((punto) => (
-                        <li
-                          key={punto}
-                          className="flex items-start gap-4 text-sm leading-6 text-zinc-700"
-                        >
-                          <span className={PUNTO}>
-                            <LuCheck aria-hidden="true" size={13} />
-                          </span>
-                          {punto}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      <section id={enlaces.beneficios.slice(1)} className={`${SECCION} bg-white`}>
-        <div
-          className={`${CONTENEDOR} grid items-center gap-12 lg:grid-cols-2 lg:gap-16`}
-        >
-          <div>
-            <p className={ETIQUETA}>{beneficios.etiqueta}</p>
-            <h2 className={TITULO}>{beneficios.titulo}</h2>
-            <p className={`${PARRAFO} max-w-prose`}>{beneficios.descripcion}</p>
-            <ul className="mt-8 grid gap-4">
-              {beneficios.items.map((beneficio) => (
+            <ul className="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+              {beneficios.items.map((beneficio, indice) => (
                 <li
                   key={beneficio}
-                  className="flex items-start gap-4 text-sm leading-6 text-zinc-700"
+                  className="revelar flex flex-col gap-4 border-t border-stone-200 pt-5"
                 >
-                  <span className={PUNTO}>
-                    <LuCheck aria-hidden="true" size={13} />
+                  <span className="font-heading text-4xl font-bold text-orange-700/25">
+                    {String(indice + 1).padStart(2, '0')}
                   </span>
-                  {beneficio}
+                  <p className="text-sm leading-6 text-stone-700">{beneficio}</p>
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-12 overflow-hidden rounded-3xl bg-stone-950 p-8 text-white sm:p-12 lg:flex lg:items-center lg:justify-between lg:gap-12">
+              <div className="max-w-2xl">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-orange-300 ring-1 ring-white/10">
+                  <LuClock3 aria-hidden="true" size={24} />
+                </span>
+                <h3 className="mt-6 font-heading text-2xl font-semibold tracking-tight">
+                  {beneficios.panel.titulo}
+                </h3>
+                <p className="mt-3 text-base leading-7 text-stone-300">
+                  {beneficios.panel.descripcion}
+                </p>
+              </div>
+              <div className="mt-8 flex max-w-sm items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-5 lg:mt-0">
+                <LuShieldCheck
+                  aria-hidden="true"
+                  className="mt-0.5 shrink-0 text-emerald-400"
+                  size={20}
+                />
+                <p className="text-sm leading-6 text-stone-300">
+                  {beneficios.panel.nota}
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id={comoEmpezar.id} className={`${SECCION} bg-[#faf7f2]`}>
+          <div className={CONTENEDOR}>
+            <div className="max-w-2xl">
+              <p className={ETIQUETA}>{comoEmpezar.etiqueta}</p>
+              <h2 className={TITULO}>{comoEmpezar.titulo}</h2>
+              <p className={PARRAFO}>{comoEmpezar.descripcion}</p>
+            </div>
+
+            <ol className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+              <span
+                aria-hidden="true"
+                className="absolute left-6 top-8 h-[calc(100%-4rem)] w-px bg-linear-to-b from-orange-300 to-stone-200 md:left-[12%] md:right-[12%] md:top-6 md:h-px md:w-auto md:bg-linear-to-r"
+              />
+              {comoEmpezar.pasos.map((paso, indice) => (
+                <li key={paso.titulo} className="revelar relative flex gap-5 md:block">
+                  <span className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-4 border-[#faf7f2] bg-orange-700 font-heading text-sm font-bold text-white shadow-lg shadow-orange-900/20 md:mx-auto">
+                    {String(indice + 1).padStart(2, '0')}
+                  </span>
+                  <div className="md:mt-6 md:text-center">
+                    <h3 className="font-heading text-lg font-semibold text-stone-950">
+                      {paso.titulo}
+                    </h3>
+                    <p className="mt-2 text-sm leading-6 text-stone-600">
+                      {paso.descripcion}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <section id={paraQuien.id} className={`${SECCION} bg-[#fffaf5]`}>
+          <div className={CONTENEDOR}>
+            <div className="mx-auto max-w-2xl text-center">
+              <p className={ETIQUETA}>{paraQuien.etiqueta}</p>
+              <h2 className={TITULO}>{paraQuien.titulo}</h2>
+              <p className={`${PARRAFO} mx-auto max-w-prose`}>{paraQuien.descripcion}</p>
+            </div>
+
+            <ul className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {paraQuien.rubros.map((rubro) => {
+                const Icono = ICONOS_RUBROS[rubro] ?? LuStore;
+                return (
+                  <li
+                    key={rubro}
+                    className="revelar flex flex-col items-center gap-3 rounded-2xl border border-stone-200 bg-white px-4 py-5 text-center transition-colors duration-200 hover:border-orange-200 hover:bg-orange-50/40"
+                  >
+                    <span className="flex h-11 w-11 items-center justify-center rounded-full bg-orange-50 text-orange-700 ring-1 ring-orange-100">
+                      <Icono aria-hidden="true" size={20} />
+                    </span>
+                    <span className="text-sm font-semibold text-stone-800">{rubro}</span>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <p className="mx-auto mt-8 max-w-2xl text-center text-sm leading-6 text-stone-600">
+              {paraQuien.nota}
+            </p>
+          </div>
+        </section>
+
+        <section id={limitaciones.id} className={`${SECCION} bg-[#faf7f2]`}>
+          <div className={CONTENEDOR}>
+            <div className="max-w-2xl">
+              <p className={ETIQUETA}>{limitaciones.etiqueta}</p>
+              <h2 className={TITULO}>{limitaciones.titulo}</h2>
+              <p className={PARRAFO}>{limitaciones.descripcion}</p>
+            </div>
+
+            <ul className="mt-10 grid gap-3 sm:grid-cols-2">
+              {limitaciones.items.map((item) => (
+                <li
+                  key={item}
+                  className="revelar flex items-start gap-3 rounded-2xl border border-stone-200 bg-white/70 p-5 text-sm leading-6 text-stone-600"
+                >
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-100 text-stone-500">
+                    <LuCircleMinus aria-hidden="true" size={14} />
+                  </span>
+                  {item}
                 </li>
               ))}
             </ul>
           </div>
-          <div className="sombra-tarjeta rounded-2xl bg-zinc-950 p-8 text-white sm:p-12">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-indigo-300">
-              <LuClock3 aria-hidden="true" size={24} />
-            </span>
-            <h3 className="mt-8 text-2xl font-semibold tracking-tight">
-              {beneficios.panel.titulo}
-            </h3>
-            <p className="mt-4 text-base leading-7 text-zinc-300">
-              {beneficios.panel.descripcion}
-            </p>
-            <div className="mt-8 flex items-start gap-4 border-t border-white/10 pt-6">
-              <LuShieldCheck
-                aria-hidden="true"
-                className="shrink-0 text-emerald-400"
-                size={20}
-              />
-              <p className="text-sm leading-6 text-zinc-300">{beneficios.panel.nota}</p>
+        </section>
+
+        <section id={planesSeccion.id} className={`${SECCION} bg-[#fffaf5]`}>
+          <div className={CONTENEDOR}>
+            <div className="mx-auto max-w-2xl text-center">
+              <p className={ETIQUETA}>{planesSeccion.etiqueta}</p>
+              <h2 className={TITULO}>{planesSeccion.titulo}</h2>
+              <p className={`${PARRAFO} mx-auto max-w-prose`}>
+                {planesSeccion.descripcion}
+              </p>
             </div>
-          </div>
-        </div>
-      </section>
-
-      <section id={comoEmpezar.id} className={`${SECCION} bg-zinc-50`}>
-        <div className={CONTENEDOR}>
-          <div className="mx-auto max-w-2xl text-center">
-            <p className={ETIQUETA}>{comoEmpezar.etiqueta}</p>
-            <h2 className={TITULO}>{comoEmpezar.titulo}</h2>
-            <p className={`${PARRAFO} mx-auto max-w-prose`}>
-              {comoEmpezar.descripcion}
+            <p className="mx-auto mt-6 w-fit rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-center text-sm font-semibold text-orange-800">
+              {planesSeccion.banda}
             </p>
-          </div>
-          <ol className="mt-12 grid gap-4 md:grid-cols-3">
-            {comoEmpezar.pasos.map((paso, indice) => (
-              <li key={paso.titulo} className={`${TARJETA} p-6`}>
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-sm font-bold text-indigo-700">
-                  {String(indice + 1).padStart(2, '0')}
-                </span>
-                <h3 className="mt-6 text-lg font-semibold text-zinc-950">{paso.titulo}</h3>
-                <p className="mt-2 text-sm leading-6 text-zinc-700">{paso.descripcion}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
 
-      <section id={paraQuien.id} className={`${SECCION} bg-white`}>
-        <div className="mx-auto max-w-5xl px-4 sm:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className={ETIQUETA}>{paraQuien.etiqueta}</p>
-            <h2 className={TITULO}>{paraQuien.titulo}</h2>
-            <p className={`${PARRAFO} mx-auto max-w-prose`}>{paraQuien.descripcion}</p>
-          </div>
-          <ul className="mt-12 flex flex-wrap justify-center gap-4">
-            {paraQuien.rubros.map((rubro) => (
-              <li
-                key={rubro}
-                className="rounded-2xl border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-zinc-700"
-              >
-                {rubro}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-8 text-center text-sm leading-6 text-zinc-700">
-            {paraQuien.nota}
-          </p>
-        </div>
-      </section>
-
-      <section id={limitaciones.id} className={`${SECCION} bg-zinc-50`}>
-        <div className="mx-auto max-w-5xl px-4 sm:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className={ETIQUETA}>{limitaciones.etiqueta}</p>
-            <h2 className={TITULO}>{limitaciones.titulo}</h2>
-            <p className={`${PARRAFO} mx-auto max-w-prose`}>
-              {limitaciones.descripcion}
-            </p>
-          </div>
-          <ul className="mt-12 grid gap-4 sm:grid-cols-2">
-            {limitaciones.items.map((item) => (
-              <li
-                key={item}
-                className="tarjeta sombra-tarjeta flex items-start gap-4 rounded-2xl border border-zinc-200 bg-white p-4 text-sm leading-6 text-zinc-700"
-              >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700">
-                  <LuX aria-hidden="true" size={13} />
-                </span>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section id={planesSeccion.id} className={`${SECCION} bg-white`}>
-        <div className="mx-auto max-w-5xl px-4 sm:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className={ETIQUETA}>{planesSeccion.etiqueta}</p>
-            <h2 className={TITULO}>{planesSeccion.titulo}</h2>
-            <p className={`${PARRAFO} mx-auto max-w-prose`}>
-              {planesSeccion.descripcion}
-            </p>
-          </div>
-          <p className="mx-auto mt-6 w-fit rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-center text-sm font-semibold text-indigo-700">
-            {planesSeccion.banda}
-          </p>
-          <div className="mt-6 grid gap-4 md:grid-cols-2">
-            {planes.map((plan) => (
-              <article
-                key={plan.id}
-                className={`${TARJETA} p-6 ${
-                  plan.destacado ? 'ring-2 ring-indigo-200' : ''
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <span
-                    className={`flex h-10 w-10 items-center justify-center rounded-2xl ${
-                      plan.destacado
-                        ? 'bg-indigo-50 text-indigo-700'
-                        : 'bg-zinc-100 text-zinc-700'
+            <div className="mx-auto mt-8 grid max-w-4xl gap-5 md:grid-cols-2">
+              {planes.map((plan) => {
+                const destacado = plan.destacado;
+                return (
+                  <article
+                    key={plan.id}
+                    className={`revelar relative flex flex-col overflow-hidden rounded-3xl border p-6 sm:p-8 ${
+                      destacado
+                        ? 'border-orange-300 bg-orange-50/50 ring-1 ring-orange-200 sombra-acento'
+                        : 'border-stone-200 bg-white sombra-suave'
                     }`}
                   >
-                    <LuCreditCard aria-hidden="true" size={18} />
-                  </span>
-                  <div>
-                    <h3 className="text-lg font-semibold text-zinc-950">{plan.nombre}</h3>
-                    <p className="text-sm text-zinc-700">{plan.subtitulo}</p>
-                  </div>
-                </div>
-                {plan.destacado && (
-                  <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                    <span className="inline-flex items-center rounded-full bg-indigo-600 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                      {`${planesSeccion.ahorroEtiqueta} ${ahorroTrimestral.porcentaje}%`}
-                    </span>
-                    <span className="text-[11px] font-semibold text-indigo-700">
-                      {planesSeccion.descuentoVigencia}
-                    </span>
-                  </div>
-                )}
-                <p className="mt-4 text-3xl font-bold tracking-tight text-zinc-950">
-                  {formatearPesos(plan.precio)}
-                  <span className="ml-2 text-xs font-medium text-zinc-700">
-                    {plan.sufijoPrecio}
-                  </span>
-                </p>
-                {plan.destacado && (
-                  <div className="mt-1.5 grid gap-1 text-xs font-semibold text-indigo-700">
-                    <p>
-                      {`${planesSeccion.equivalentePrefijo} ${formatearPesos(
-                        ahorroTrimestral.equivalenteMensual,
-                      )} ${planesSeccion.equivalenteSufijo}`}
-                    </p>
-                    <p>
-                      {`${planesSeccion.ahorroPesosPrefijo} ${formatearPesos(
-                        ahorroTrimestral.monto,
-                      )} ${planesSeccion.ahorroPesosSufijo}`}
-                    </p>
-                  </div>
-                )}
-                <p className="mt-3 text-sm leading-5 text-zinc-700">{plan.descripcion}</p>
-                <a
-                  href={enlaceWhatsApp(plan.mensaje)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`mt-5 w-full ${
-                    plan.destacado ? BOTON_PRIMARIO : BOTON_SECUNDARIO
-                  }`}
-                >
-                  {plan.cta}
-                  <LuArrowRight aria-hidden="true" size={16} />
-                </a>
-              </article>
-            ))}
-          </div>
-          <div className="mt-6 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
-            <div className="sombra-tarjeta rounded-2xl border border-zinc-200 bg-white p-6">
-              <h3 className="text-lg font-semibold text-zinc-950">
-                {planesSeccion.incluyeTitulo}
-              </h3>
-              <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-                {planesSeccion.incluye.map((item) => (
-                  <li key={item} className="flex items-start gap-4 text-sm leading-6 text-zinc-700">
-                    <span className={PUNTO}>
-                      <LuCheck aria-hidden="true" size={13} />
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div className="sombra-tarjeta rounded-2xl border border-zinc-200 bg-white p-6">
-              <h3 className="text-lg font-semibold text-zinc-950">
-                {planesSeccion.condicionesTitulo}
-              </h3>
-              <ul className="mt-4 grid gap-4">
-                {planesSeccion.condiciones.map((item) => (
-                  <li key={item} className="flex items-start gap-4 text-sm leading-6 text-zinc-700">
-                    <span className={PUNTO}>
-                      <LuCheck aria-hidden="true" size={13} />
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
-          <p className="mt-8 text-center text-sm leading-6 text-zinc-700">
-            {planesSeccion.nota}
-          </p>
-        </div>
-      </section>
-
-      <section id={preguntasFrecuentes.id} className={`${SECCION} bg-zinc-50`}>
-        <div className="mx-auto max-w-5xl px-4 sm:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <p className={ETIQUETA}>{preguntasFrecuentes.etiqueta}</p>
-            <h2 className={TITULO}>{preguntasFrecuentes.titulo}</h2>
-            <p className={`${PARRAFO} mx-auto max-w-prose`}>
-              {preguntasFrecuentes.descripcion}
-            </p>
-          </div>
-          <div className="mt-8 grid gap-3 md:grid-cols-2 md:items-start">
-            {[
-              { id: 'inicio', items: preguntasFrecuentes.items.slice(0, 7) },
-              { id: 'pagos', items: preguntasFrecuentes.items.slice(7) },
-            ].map((columna) => (
-              <div key={columna.id} className="space-y-2.5">
-                {columna.items.map((item) => (
-                  <details
-                    key={item.pregunta}
-                    className="group revelar rounded-xl border border-zinc-200 bg-white px-4 py-1 shadow-sm"
-                  >
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-left text-sm font-semibold text-zinc-950 marker:content-none [&::-webkit-details-marker]:hidden">
-                      <span>{item.pregunta}</span>
-                      <LuChevronDown
+                    {destacado && (
+                      <span
                         aria-hidden="true"
-                        className="shrink-0 text-zinc-600 transition-transform group-open:rotate-180"
-                        size={16}
+                        className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-orange-600 via-amber-500 to-orange-400"
                       />
-                    </summary>
-                    <p className="pb-3 pr-1 text-sm leading-6 text-zinc-700">
-                      {item.respuesta}
+                    )}
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-heading text-xl font-semibold text-stone-950">
+                          {plan.nombre}
+                        </h3>
+                        <p className="mt-1 text-sm text-stone-600">{plan.subtitulo}</p>
+                      </div>
+                      {destacado && plan.badge && (
+                        <span className="rounded-full bg-stone-950 px-3 py-1 text-[11px] font-semibold text-white">
+                          {plan.badge}
+                        </span>
+                      )}
+                    </div>
+
+                    {destacado && (
+                      <div className="mt-4 flex flex-wrap items-center gap-2">
+                        <span className="rounded-full bg-orange-700 px-3 py-1 text-xs font-semibold text-white">
+                          {`${planesSeccion.ahorroEtiqueta} ${ahorroTrimestral.porcentaje}%`}
+                        </span>
+                        <span className="text-xs font-semibold text-orange-800">
+                          {planesSeccion.descuentoVigencia}
+                        </span>
+                      </div>
+                    )}
+
+                    <p className="mt-6 font-heading text-4xl font-bold tracking-tight text-stone-950">
+                      {formatearPesos(plan.precio)}
+                      <span className="ml-2 text-sm font-medium text-stone-500">
+                        {plan.sufijoPrecio}
+                      </span>
                     </p>
-                  </details>
-                ))}
+
+                    {destacado && (
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-orange-800">
+                        <span>
+                          {`${planesSeccion.equivalentePrefijo} ${formatearPesos(
+                            ahorroTrimestral.equivalenteMensual,
+                          )} ${planesSeccion.equivalenteSufijo}`}
+                        </span>
+                        <span>
+                          {`${planesSeccion.ahorroPesosPrefijo} ${formatearPesos(
+                            ahorroTrimestral.monto,
+                          )} ${planesSeccion.ahorroPesosSufijo}`}
+                        </span>
+                      </div>
+                    )}
+
+                    <p className="mt-4 text-sm leading-6 text-stone-600">
+                      {plan.descripcion}
+                    </p>
+
+                    <div className="mt-auto pt-6">
+                      <a
+                        href={enlaceWhatsApp(plan.mensaje)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition-all duration-200 ${
+                          destacado
+                            ? 'bg-orange-700 text-white shadow-lg shadow-orange-900/15 hover:bg-orange-800'
+                            : 'border border-stone-300 bg-white text-stone-800 hover:border-stone-400 hover:bg-stone-50'
+                        }`}
+                      >
+                        {plan.cta}
+                        <LuArrowRight aria-hidden="true" size={16} />
+                      </a>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+              <div className="rounded-3xl border border-stone-200 bg-white p-6 sm:p-8">
+                <h3 className="font-heading text-lg font-semibold text-stone-950">
+                  {planesSeccion.incluyeTitulo}
+                </h3>
+                <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {planesSeccion.incluye.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-3 text-sm leading-6 text-stone-600"
+                    >
+                      <span className={PUNTO}>
+                        <LuCheck aria-hidden="true" size={12} />
+                      </span>
+                      {item}
+                    </li>
+                  ))}
+                </ul>
               </div>
-            ))}
-          </div>
-        </div>
-      </section>
+              <div className="rounded-3xl border border-stone-200 bg-[#faf7f2] p-6 sm:p-8">
+                <h3 className="font-heading text-lg font-semibold text-stone-950">
+                  {planesSeccion.condicionesTitulo}
+                </h3>
+                <ul className="mt-5 grid gap-3">
+                  {planesSeccion.condiciones.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-3 text-sm leading-6 text-stone-600"
+                    >
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-orange-600" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
 
-      <section className={`${SECCION} bg-white`}>
-        <div className="mx-auto max-w-5xl px-4 sm:px-8">
-          <div className="sombra-tarjeta flex flex-col items-center rounded-2xl bg-linear-to-br from-zinc-950 via-zinc-900 to-indigo-950 px-6 py-16 text-center text-white sm:px-12 sm:py-20">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 text-indigo-300">
-              <LuBoxes aria-hidden="true" size={24} />
-            </span>
-            <h2 className="mt-8 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">
-              {ctaFinal.titulo}
-            </h2>
-            <p className="mt-4 max-w-prose text-base leading-7 text-zinc-300">
-              {ctaFinal.descripcion}
-            </p>
-            <a
-              href={enlaces.whatsappProbar}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-8 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-white px-6 text-sm font-semibold text-zinc-950 transition-colors hover:bg-indigo-50"
-            >
-              {ctaFinal.boton}
-              <LuArrowRight aria-hidden="true" size={16} />
-            </a>
-            <a
-              href={enlaces.email}
-              className="mt-4 inline-flex min-h-11 items-center text-sm text-zinc-300 underline decoration-zinc-500 underline-offset-4 transition-colors hover:text-white"
-            >
-              {ctaFinal.secundario}
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <footer className="border-t border-zinc-200 bg-zinc-50">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-8 md:grid-cols-[1.2fr_0.8fr_0.8fr]">
-          <div>
-            <BrandLockup size="sm" />
-            <p className="mt-4 max-w-xs text-sm leading-6 text-zinc-700">
-              {pie.descripcion}
+            <p className="mt-6 text-center text-sm leading-6 text-stone-600">
+              {planesSeccion.nota}
             </p>
           </div>
-          <div>
-            <p className="text-sm font-semibold text-zinc-700">{pie.etiquetaLegal}</p>
-            <ul className="mt-4 grid gap-2">
-              <li>
-                <a href={enlaces.terminos} className="inline-flex min-h-11 items-center text-sm text-zinc-700 transition-colors hover:text-indigo-700">
-                  {pie.terminos}
-                </a>
-              </li>
-              <li>
-                <a href={enlaces.privacidad} className="inline-flex min-h-11 items-center text-sm text-zinc-700 transition-colors hover:text-indigo-700">
-                  {pie.privacidad}
-                </a>
-              </li>
-            </ul>
-          </div>
-          <div>
-            <p className="text-sm font-semibold text-zinc-700">
-              {contacto.etiquetaWhatsapp}
-            </p>
-            <ul className="mt-4 grid gap-2">
-              <li>
-                <a
-                  href={enlaces.whatsappConsulta}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-11 items-center gap-2 text-sm text-zinc-700 transition-colors hover:text-indigo-700"
-                >
-                  <LuMessageCircle aria-hidden="true" size={16} />
-                  {contacto.ariaWhatsapp}
-                </a>
-              </li>
-              <li>
-                <Link
-                  href={enlaces.login}
-                  className="inline-flex min-h-11 items-center text-sm font-semibold text-indigo-700 transition-colors hover:text-indigo-900"
-                >
-                  {pie.ingresar}
-                </Link>
-              </li>
-            </ul>
-          </div>
-        </div>
-        <div className="border-t border-zinc-200">
-          <p className="mx-auto max-w-7xl px-4 py-6 text-sm text-zinc-700 sm:px-8">
-            {pie.copyright(new Date().getFullYear())}
-          </p>
-        </div>
-      </footer>
+        </section>
 
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-zinc-200 bg-white/95 px-4 py-2 backdrop-blur sm:hidden">
+        <section id={preguntasFrecuentes.id} className={`${SECCION} bg-[#faf7f2]`}>
+          <div className={CONTENEDOR}>
+            <div className="mx-auto max-w-2xl text-center">
+              <p className={ETIQUETA}>{preguntasFrecuentes.etiqueta}</p>
+              <h2 className={TITULO}>{preguntasFrecuentes.titulo}</h2>
+              <p className={`${PARRAFO} mx-auto max-w-prose`}>
+                {preguntasFrecuentes.descripcion}
+              </p>
+            </div>
+
+            <div className="mt-10 grid gap-3 md:grid-cols-2 md:items-start">
+              {[
+                { id: 'inicio', items: preguntasFrecuentes.items.slice(0, 8) },
+                { id: 'pagos', items: preguntasFrecuentes.items.slice(8) },
+              ].map((columna) => (
+                <div key={columna.id} className="grid gap-3">
+                  {columna.items.map((item) => (
+                    <details
+                      key={item.pregunta}
+                      className="group revelar rounded-2xl border border-stone-200 bg-white px-5 py-1 transition-colors duration-200 open:border-orange-200 open:bg-orange-50/30"
+                    >
+                      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-left text-sm font-semibold text-stone-900 marker:content-none [&::-webkit-details-marker]:hidden">
+                        <span>{item.pregunta}</span>
+                        <LuChevronDown
+                          aria-hidden="true"
+                          className="shrink-0 text-stone-500 transition-transform duration-200 group-open:rotate-180 group-open:text-orange-700"
+                          size={17}
+                        />
+                      </summary>
+                      <p className="pb-4 pr-2 text-sm leading-6 text-stone-600">
+                        {item.respuesta}
+                      </p>
+                    </details>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="bg-[#fffaf5] pb-20 sm:pb-28">
+          <div className={CONTENEDOR}>
+            <div className="relative overflow-hidden rounded-4xl bg-orange-700 px-6 py-16 text-center text-white sm:px-12 sm:py-20">
+              <div aria-hidden="true" className="fondo-puntos absolute inset-0 opacity-60" />
+              <div
+                aria-hidden="true"
+                className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-amber-400/30 blur-2xl"
+              />
+              <div className="relative mx-auto max-w-2xl">
+                <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 text-white ring-1 ring-white/20">
+                  <LuBoxes aria-hidden="true" size={24} />
+                </span>
+                <h2 className="mt-6 font-heading text-3xl font-bold tracking-tight sm:text-4xl">
+                  {ctaFinal.titulo}
+                </h2>
+                <p className="mt-4 text-base leading-7 text-orange-50/90">
+                  {ctaFinal.descripcion}
+                </p>
+                <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+                  <a
+                    href={enlaces.whatsappProbar}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-orange-800 shadow-lg shadow-orange-950/20 transition-all duration-200 hover:bg-orange-50"
+                  >
+                    {ctaFinal.boton}
+                    <LuArrowRight aria-hidden="true" size={16} />
+                  </a>
+                  <a
+                    href={enlaces.email}
+                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-white/30 px-5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/10"
+                  >
+                    {ctaFinal.secundario}
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <footer className="border-t border-stone-200 bg-[#faf7f2]">
+          <div
+            className={`${CONTENEDOR} grid gap-10 py-14 md:grid-cols-[1.4fr_0.8fr_0.8fr_0.9fr]`}
+          >
+            <div>
+              <BrandLockup size="sm" tone="warm" />
+              <p className="mt-4 max-w-xs text-sm leading-6 text-stone-600">
+                {pie.descripcion}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+                Secciones
+              </p>
+              <ul className="mt-4 grid gap-2">
+                {navegacion.map((item) => (
+                  <li key={item.href}>
+                    <a
+                      href={item.href}
+                      className="inline-flex min-h-9 items-center text-sm text-stone-600 transition-colors duration-200 hover:text-orange-800"
+                    >
+                      {item.etiqueta}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+                {pie.etiquetaLegal}
+              </p>
+              <ul className="mt-4 grid gap-2">
+                <li>
+                  <a
+                    href={enlaces.terminos}
+                    className="inline-flex min-h-9 items-center text-sm text-stone-600 transition-colors duration-200 hover:text-orange-800"
+                  >
+                    {pie.terminos}
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={enlaces.privacidad}
+                    className="inline-flex min-h-9 items-center text-sm text-stone-600 transition-colors duration-200 hover:text-orange-800"
+                  >
+                    {pie.privacidad}
+                  </a>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone-500">
+                Contacto
+              </p>
+              <ul className="mt-4 grid gap-2">
+                <li>
+                  <a
+                    href={enlaces.whatsappConsulta}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex min-h-9 items-center gap-2 text-sm text-stone-600 transition-colors duration-200 hover:text-orange-800"
+                  >
+                    <LuMessageCircle aria-hidden="true" size={16} />
+                    {contacto.etiquetaWhatsapp}
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href={enlaces.email}
+                    className="inline-flex min-h-9 items-center gap-2 text-sm text-stone-600 transition-colors duration-200 hover:text-orange-800"
+                  >
+                    <LuMail aria-hidden="true" size={16} />
+                    {contacto.email}
+                  </a>
+                </li>
+                <li>
+                  <Link
+                    href={enlaces.login}
+                    className="inline-flex min-h-9 items-center text-sm font-semibold text-orange-800 transition-colors duration-200 hover:text-orange-900"
+                  >
+                    {pie.ingresar}
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-stone-200">
+            <p className="mx-auto w-full max-w-6xl px-4 py-6 text-sm text-stone-500 sm:px-6 lg:px-8">
+              {pie.copyright(new Date().getFullYear())}
+            </p>
+          </div>
+        </footer>
+
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-[#fffaf5]/95 px-4 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] pt-2 backdrop-blur sm:hidden">
           <a
             href={enlaces.whatsappProbar}
             target="_blank"
@@ -748,6 +891,16 @@ export default function Home() {
             <LuArrowRight aria-hidden="true" size={16} />
           </a>
         </div>
+
+        <a
+          href={enlaces.whatsappConsulta}
+          target="_blank"
+          rel="noreferrer"
+          aria-label={contacto.ariaWhatsapp}
+          className="fixed bottom-24 right-4 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#25d366] text-white shadow-lg shadow-emerald-950/25 ring-1 ring-black/5 transition-transform duration-200 hover:scale-105 hover:bg-[#1ebe57] active:scale-95 focus-visible:outline-offset-4 sm:bottom-6 sm:right-6"
+        >
+          <FaWhatsapp aria-hidden="true" size={30} />
+        </a>
       </main>
     </>
   );
