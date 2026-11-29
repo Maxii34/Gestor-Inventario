@@ -24,6 +24,7 @@ import {
   LuUsers,
 } from "react-icons/lu";
 import { Card, PageHeader } from "@/components";
+import { ahorroTrimestral, planesSeccion } from "@/content/site";
 import { useAuth } from "@/context/AuthContext";
 import { useSuscripcion } from "@/context/SuscripcionContext";
 import { tokenStorage } from "@/lib/auth/storage";
@@ -941,18 +942,26 @@ export default function SoportePage() {
                     Mensual
                   </p>
                   <p className="mt-1 text-2xl font-bold tracking-tight text-zinc-950 tabular-nums">
-                    $25.000
+                    $19.000
                   </p>
                   <p className="mt-0.5 text-xs text-zinc-500">por 1 mes</p>
                 </div>
                 <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4">
-                  <p className="text-[11px] font-semibold tracking-wide text-indigo-700 uppercase">
-                    Trimestral
-                  </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[11px] font-semibold tracking-wide text-indigo-700 uppercase">
+                      Trimestral
+                    </p>
+                    <span className="inline-flex items-center rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      {`${planesSeccion.ahorroEtiqueta} ${ahorroTrimestral.porcentaje}%`}
+                    </span>
+                  </div>
                   <p className="mt-1 text-2xl font-bold tracking-tight text-zinc-950 tabular-nums">
-                    $60.000
+                    $50.160
                   </p>
                   <p className="mt-0.5 text-xs text-zinc-500">por 3 meses</p>
+                  <p className="mt-1 text-[11px] font-medium text-indigo-700">
+                    {planesSeccion.descuentoVigencia}
+                  </p>
                 </div>
               </div>
 
