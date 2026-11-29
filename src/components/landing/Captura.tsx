@@ -14,6 +14,7 @@ interface CapturaProps {
   marco?: MarcoCaptura;
   className?: string;
   prioridad?: boolean;
+  sizes?: string;
 }
 
 function BarraVentana({ compacta = false }: { compacta?: boolean }) {
@@ -74,6 +75,7 @@ export function Captura({
   marco = 'simple',
   className = '',
   prioridad = false,
+  sizes: sizesPersonalizados,
 }: CapturaProps) {
   const [error, setError] = useState(false);
   const [abierta, setAbierta] = useState(false);
@@ -82,9 +84,11 @@ export function Captura({
   const esTelefono = marco === 'telefono';
   const ancho = esTelefono ? 322 : 1365;
   const alto = esTelefono ? 573 : 767;
-  const sizes = esTelefono
-    ? '(min-width: 640px) 160px, 128px'
-    : '(min-width: 1024px) 50vw, 100vw';
+  const sizes =
+    sizesPersonalizados ??
+    (esTelefono
+      ? '(min-width: 640px) 160px, 128px'
+      : '(min-width: 1024px) 50vw, 100vw');
 
   useEffect(() => {
     if (!abierta) return;

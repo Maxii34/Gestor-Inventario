@@ -3,38 +3,29 @@ import Link from 'next/link';
 import type { IconType } from 'react-icons';
 import {
   LuArrowRight,
-  LuBell,
   LuBookOpen,
   LuBoxes,
-  LuCalculator,
-  LuChartBar,
   LuCheck,
   LuChevronDown,
   LuCircleMinus,
   LuClock3,
-  LuDatabase,
-  LuGlobe,
   LuLayoutGrid,
   LuMail,
   LuMessageCircle,
   LuMonitorSmartphone,
-  LuPackage,
   LuPawPrint,
-  LuScanBarcode,
   LuScanLine,
   LuShieldCheck,
   LuShirt,
   LuShoppingBasket,
-  LuShoppingCart,
   LuSparkles,
   LuStore,
-  LuUndo2,
-  LuUpload,
-  LuUsers,
   LuWrench,
 } from 'react-icons/lu';
 import { Captura } from '@/components/landing/Captura';
+import { ICONOS_FUNCIONALIDADES } from '@/components/landing/iconos';
 import { LandingHeader } from '@/components/landing/LandingHeader';
+import { ScrollTimeline } from '@/components/landing/ScrollTimeline';
 import { BrandLockup } from '@/components/ui/BrandLockup';
 import {
   accesibilidad,
@@ -86,21 +77,6 @@ const ICONO_CAJA =
   'flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-orange-700 ring-1 ring-orange-100';
 const PUNTO =
   'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-700 ring-1 ring-orange-100';
-
-const ICONOS_FUNCIONALIDADES: Record<FuncionalidadIcono, IconType> = {
-  productos: LuPackage,
-  stock: LuBoxes,
-  ventas: LuShoppingCart,
-  anulacion: LuUndo2,
-  costo: LuCalculator,
-  codigo: LuScanBarcode,
-  estadisticas: LuChartBar,
-  equipo: LuUsers,
-  suscripcion: LuBell,
-  datos: LuDatabase,
-  carga: LuUpload,
-  acceso: LuGlobe,
-};
 
 const ICONOS_SENALES: IconType[] = [LuLayoutGrid, LuMonitorSmartphone, LuScanLine];
 
@@ -234,6 +210,14 @@ function VisualFuncion({ tipo }: { tipo: FuncionalidadIcono }) {
 const itemsBento = BENTO_KEYS.map((clave) =>
   funcionalidades.find((funcionalidad) => funcionalidad.icono === clave),
 ).filter((funcionalidad): funcionalidad is Funcionalidad => Boolean(funcionalidad));
+
+const pasosFunciones = funcionesDetalle.map((funcionalidad) => ({
+  titulo: funcionalidad.titulo,
+  texto: funcionalidad.descripcion,
+  puntos: funcionalidad.puntos,
+  icono: funcionalidad.icono,
+  imagen: funcionalidad.captura,
+}));
 
 export const metadata: Metadata = {
   title: { absolute: SITE_TITLE },
@@ -430,58 +414,11 @@ export default function Home() {
               })}
             </div>
 
-            <div className="mt-20 space-y-20 sm:mt-24 sm:space-y-28">
-              {funcionesDetalle.map((funcionalidad, indice) => {
-                const Icono = ICONOS_FUNCIONALIDADES[funcionalidad.icono];
-                const invertida = indice % 2 === 1;
-
-                return (
-                  <article
-                    key={funcionalidad.titulo}
-                    className="revelar grid items-center gap-8 md:grid-cols-2 md:gap-14"
-                  >
-                    <div className={`relative ${invertida ? 'md:order-2' : ''}`}>
-                      <div
-                        aria-hidden="true"
-                        className="absolute -inset-3 rounded-[2rem] bg-linear-to-br from-orange-100/70 to-amber-50/40 blur-xl"
-                      />
-                      <Captura
-                        {...funcionalidad.captura}
-                        marco="navegador"
-                        textoNoDisponible={capturas.noDisponible}
-                        className="relative w-full"
-                      />
-                    </div>
-                    <div className={invertida ? 'md:order-1' : ''}>
-                      <span className="font-heading text-xs font-bold uppercase tracking-[0.22em] text-orange-700">
-                        {String(indice + 1).padStart(2, '0')}
-                      </span>
-                      <span className={`${ICONO_CAJA} mt-4`}>
-                        <Icono aria-hidden="true" size={20} />
-                      </span>
-                      <h3 className="mt-5 font-heading text-2xl font-semibold tracking-tight text-stone-950 sm:text-3xl">
-                        {funcionalidad.titulo}
-                      </h3>
-                      <p className="mt-3 text-base leading-7 text-stone-600">
-                        {funcionalidad.descripcion}
-                      </p>
-                      <ul className="mt-6 grid gap-3">
-                        {funcionalidad.puntos.map((punto) => (
-                          <li
-                            key={punto}
-                            className="flex items-start gap-3 text-sm leading-6 text-stone-600"
-                          >
-                            <span className={PUNTO}>
-                              <LuCheck aria-hidden="true" size={12} />
-                            </span>
-                            {punto}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </article>
-                );
-              })}
+            <div className="mt-20 sm:mt-24">
+              <ScrollTimeline
+                pasos={pasosFunciones}
+                textoNoDisponible={capturas.noDisponible}
+              />
             </div>
           </div>
         </section>
