@@ -166,13 +166,13 @@ function VisualCodigo() {
   return (
     <div
       aria-hidden="true"
-      className="mt-6 flex h-24 items-center justify-center gap-[3px] rounded-2xl border border-stone-200 bg-white p-4"
+      className="mt-6 flex h-24 items-center justify-center gap-0.75 rounded-2xl border border-stone-200 bg-white p-4"
     >
       {[42, 68, 34, 82, 52, 30, 74, 46, 88, 38, 60, 32, 78, 44, 58, 36, 70, 48].map(
         (alto, indice) => (
           <span
             key={`${alto}-${indice}`}
-            className="w-[3px] rounded-full bg-stone-800"
+            className="w-0.75 rounded-full bg-stone-800"
             style={{ height: `${alto}%` }}
           />
         ),
@@ -358,7 +358,7 @@ export default function Home() {
                 aria-hidden="true"
                 className="absolute inset-6 -z-10 rounded-[2.5rem] bg-linear-to-br from-orange-200/60 via-white to-amber-100/70 blur-2xl"
               />
-              <div className="relative rounded-[2rem] border border-stone-200/80 bg-white/70 p-2 sombra-elevada backdrop-blur">
+              <div className="relative rounded-4xl border border-stone-200/80 bg-white/70 p-2 sombra-elevada backdrop-blur">
                 <Captura
                   {...capturas.heroEscritorio}
                   marco="navegador"
@@ -746,7 +746,7 @@ export default function Home() {
 
         <section className="bg-[#fffaf5] pb-20 sm:pb-28">
           <div className={CONTENEDOR}>
-            <div className="relative overflow-hidden rounded-[2rem] bg-orange-700 px-6 py-16 text-center text-white sm:px-12 sm:py-20">
+            <div className="relative overflow-hidden rounded-4xl bg-orange-700 px-6 py-16 text-center text-white sm:px-12 sm:py-20">
               <div aria-hidden="true" className="fondo-puntos absolute inset-0 opacity-60" />
               <div
                 aria-hidden="true"
