@@ -20,20 +20,20 @@ function BarraVentana({ compacta = false }: { compacta?: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-between border-b border-zinc-200 bg-zinc-50 pl-2.5 ${
+      className={`flex shrink-0 items-center justify-between border-b border-stone-200 bg-stone-50 pl-2.5 ${
         compacta ? 'h-8' : 'h-9'
       }`}
     >
       <div className="flex min-w-0 items-center gap-1.5">
         <span
-          className={`flex items-center justify-center rounded-[4px] bg-gradient-to-br from-indigo-500 to-cyan-500 text-white ${
+          className={`flex items-center justify-center rounded-[4px] bg-linear-to-br from-orange-600 to-amber-500 text-white ${
             compacta ? 'h-3.5 w-3.5' : 'h-4 w-4'
           }`}
         >
           <LuBoxes size={compacta ? 9 : 11} />
         </span>
         <span
-          className={`truncate font-medium text-zinc-600 ${
+          className={`truncate font-medium text-stone-600 ${
             compacta ? 'hidden text-[10px] sm:inline' : 'text-xs'
           }`}
         >
@@ -42,21 +42,21 @@ function BarraVentana({ compacta = false }: { compacta?: boolean }) {
       </div>
       <div className="flex h-full items-center">
         <span
-          className={`flex h-full items-center justify-center text-zinc-500 ${
+          className={`flex h-full items-center justify-center text-stone-500 ${
             compacta ? 'w-6' : 'w-10'
           }`}
         >
           <LuMinus size={compacta ? 10 : 13} />
         </span>
         <span
-          className={`flex h-full items-center justify-center text-zinc-500 ${
+          className={`flex h-full items-center justify-center text-stone-500 ${
             compacta ? 'w-6' : 'w-10'
           }`}
         >
           <LuSquare size={compacta ? 8 : 10} />
         </span>
         <span
-          className={`flex h-full items-center justify-center text-zinc-500 ${
+          className={`flex h-full items-center justify-center text-stone-500 ${
             compacta ? 'w-6' : 'w-10'
           }`}
         >
@@ -89,6 +89,7 @@ export function Captura({
   useEffect(() => {
     if (!abierta) return;
 
+    const trigger = triggerRef.current;
     const overflowPrevio = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     closeRef.current?.focus();
@@ -102,14 +103,14 @@ export function Captura({
     return () => {
       document.body.style.overflow = overflowPrevio;
       document.removeEventListener('keydown', alPresionar);
-      triggerRef.current?.focus();
+      trigger?.focus();
     };
   }, [abierta]);
 
   const contenido = (
     <div className="relative h-full w-full">
       {error ? (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-zinc-100 p-6 text-center text-sm font-medium text-zinc-700">
+        <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-stone-100 p-6 text-center text-sm font-medium text-stone-700">
           <LuImage aria-hidden="true" size={32} />
           <span>{textoNoDisponible}</span>
         </div>
@@ -132,7 +133,7 @@ export function Captura({
             aria-label={`Ampliar captura: ${alt}`}
             className="group/zoom absolute inset-0 z-10 flex cursor-zoom-in items-end justify-end p-3 focus-visible:outline-offset-[-4px]"
           >
-            <span className="inline-flex items-center gap-1 rounded-full bg-zinc-950/70 px-2.5 py-1 text-[11px] font-semibold text-white opacity-100 backdrop-blur transition-opacity sm:opacity-0 sm:group-hover/zoom:opacity-100 sm:group-focus-visible/zoom:opacity-100">
+            <span className="inline-flex items-center gap-1 rounded-full bg-stone-950/70 px-2.5 py-1 text-[11px] font-semibold text-white opacity-100 backdrop-blur transition-opacity sm:opacity-0 sm:group-hover/zoom:opacity-100 sm:group-focus-visible/zoom:opacity-100">
               <LuMaximize2 aria-hidden="true" size={12} />
               Ampliar
             </span>
@@ -146,7 +147,7 @@ export function Captura({
     abierta &&
     createPortal(
       <div
-        className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-950/80 p-4 backdrop-blur-sm"
+        className="fixed inset-0 z-[100] flex items-center justify-center bg-stone-950/80 p-4 backdrop-blur-sm"
         role="dialog"
         aria-modal="true"
         aria-label={`Vista ampliada: ${alt}`}
@@ -167,13 +168,13 @@ export function Captura({
             type="button"
             onClick={() => setAbierta(false)}
             aria-label="Cerrar vista ampliada"
-            className="absolute right-3 top-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-zinc-950/70 text-white shadow-lg backdrop-blur transition-colors hover:bg-zinc-950 focus-visible:outline-offset-2"
+            className="absolute right-3 top-3 z-10 inline-flex h-10 w-10 items-center justify-center rounded-full bg-stone-950/70 text-white shadow-lg backdrop-blur transition-colors hover:bg-zinc-950 focus-visible:outline-offset-2"
           >
             <LuX aria-hidden="true" size={20} />
           </button>
-          <div className="overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900 shadow-2xl">
+          <div className="overflow-hidden rounded-xl border border-stone-700 bg-stone-900 shadow-2xl">
             {error ? (
-              <div className="flex min-h-64 items-center justify-center p-8 text-center text-sm font-medium text-zinc-300">
+              <div className="flex min-h-64 items-center justify-center p-8 text-center text-sm font-medium text-stone-300">
                 {textoNoDisponible}
               </div>
             ) : (
@@ -198,7 +199,7 @@ export function Captura({
     return (
       <>
         <div
-          className={`sombra-tarjeta overflow-hidden rounded-xl border border-zinc-300 bg-white ${className}`}
+          className={`sombra-tarjeta overflow-hidden rounded-xl border border-stone-300 bg-white ${className}`}
         >
           <BarraVentana compacta />
           <div className="relative aspect-[9/16] overflow-hidden bg-white">
@@ -214,7 +215,7 @@ export function Captura({
     return (
       <>
         <div
-          className={`sombra-tarjeta overflow-hidden rounded-xl border border-zinc-300 bg-white ${className}`}
+          className={`sombra-tarjeta overflow-hidden rounded-xl border border-stone-300 bg-white ${className}`}
         >
           <BarraVentana />
           <div className="relative aspect-[16/9] bg-zinc-100">{contenido}</div>
@@ -227,7 +228,7 @@ export function Captura({
   return (
     <>
       <div
-        className={`sombra-tarjeta overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100 ${className}`}
+        className={`sombra-tarjeta overflow-hidden rounded-xl border border-stone-200 bg-stone-100 ${className}`}
       >
         <div className="relative aspect-[16/9]">{contenido}</div>
       </div>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Sora } from "next/font/google";
 import "./globals.css";
 import {
   SITE_DESCRIPTION,
@@ -11,6 +11,12 @@ import {
 
 const inter = Inter({
   variable: "--font-inter",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const sora = Sora({
+  variable: "--font-sora",
   subsets: ["latin"],
   display: "swap",
 });
@@ -41,7 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang={SITE_LANG}
-      className={`${inter.variable} h-full font-sans antialiased`}
+      className={`${inter.variable} ${sora.variable} h-full font-sans antialiased`}
     >
       <body className="min-h-screen bg-zinc-100 text-zinc-900">{children}</body>
     </html>
