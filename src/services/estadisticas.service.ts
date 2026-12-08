@@ -37,10 +37,29 @@ export interface VentasPorVendedor {
   totales: VentasPorVendedorTotales;
 }
 
+export type MisVentasPeriodo = 'hoy' | 'ultimos_7_dias' | 'mes_actual';
+
+export interface MisVentas {
+  cantidadVentas: number;
+  totalVendido: number;
+  ticketPromedio: number;
+  unidadesVendidas: number;
+  ultimaVenta: string | null;
+}
+
 export async function obtenerRecaudacion(desde: string, hasta: string): Promise<Recaudacion> {
   const params = new URLSearchParams({ desde, hasta });
   const response = await apiRequest<ApiSuccess<Recaudacion>>(
     `/estadisticas/recaudacion?${params.toString()}`,
+    { auth: true },
+  );
+  return response.data;
+}
+
+export async function obtenerMisVentas(periodo: MisVentasPeriodo): Promise<MisVentas> {
+  const params = new URLSearchParams({ periodo });
+  const response = await apiRequest<ApiSuccess<MisVentas>>(
+    `/estadisticas/mis-ventas?${params.toString()}`,
     { auth: true },
   );
   return response.data;

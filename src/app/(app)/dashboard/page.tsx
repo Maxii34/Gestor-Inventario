@@ -33,8 +33,10 @@ import { useSuscripcion } from '@/context/SuscripcionContext';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { ApiError } from '@/lib/api/client';
 import { mismoContenido } from '@/lib/comparar';
-import { MODULO_CLIENTES } from '@/lib/config';
+import { MODULO_CLIENTES, MOSTRAR_MONTO_PROPIO } from '@/lib/config';
 import { getDatosDashboard } from '@/services/dashboard.service';
+import { obtenerMisVentas, type MisVentas } from '@/services/estadisticas.service';
+import { listarVentas, type BackendVenta } from '@/services/ventas.service';
 import type {
   DatosDashboard,
   EstadoStockBajo,
@@ -193,7 +195,205 @@ function formatRevenuePeriod(date: string): string {
   return new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric' }).format(parsedDate);
 }
 
-export default function DashboardPage() {
+function formatVentaDate(date: string): string {
+  const parsedDate = new Date(date);
+  if (Number.isNaN(parsedDate.getTime())) return date;
+  return new Intl.DateTimeFormat('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(parsedDate);
+}
+
+function VendedorDashboard() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const { soloLectura, motivoSoloLectura } = useSuscripcion();
+  const [misVentas, setMisVentas] = useState<MisVentas | null>(null);
+  const [misVentasLoading, setMisVentasLoading] = useState(true);
+  const [misVentasError, setMisVentasError] = useState<string | null>(null);
+  const [ventas, setVentas] = useState<BackendVenta[]>([]);
+  const [ventasLoading, setVentasLoading] = useState(true);
+  const [ventasError, setVentasError] = useState<string | null>(null);
+
+  const cargarMisVentas = useCallback(async (): Promise<void> => {
+    setMisVentasLoading(true);
+    setMisVentasError(null);
+    try {
+      setMisVentas(await obtenerMisVentas('hoy'));
+    } catch (error) {
+      setMisVentas(null);
+      setMisVentasError(
+        error instanceof ApiError
+          ? error.message
+          : 'No pudimos cargar tus ventas de hoy. Inténtalo nuevamente.',
+      );
+    } finally {
+      setMisVentasLoading(false);
+    }
+  }, []);
+
+  const cargarUltimasVentas = useCallback(async (): Promise<void> => {
+    setVentasLoading(true);
+    setVentasError(null);
+    try {
+      const resultado = await listarVentas({ page: 1, limit: 5 });
+      setVentas(resultado.ventas);
+    } catch (error) {
+      setVentas([]);
+      setVentasError(
+        error instanceof ApiError
+          ? error.message
+          : 'No pudimos cargar tus últimas ventas. Inténtalo nuevamente.',
+      );
+    } finally {
+      setVentasLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void cargarMisVentas();
+    void cargarUltimasVentas();
+  }, [cargarMisVentas, cargarUltimasVentas]);
+
+  const columnas: TableColumn<BackendVenta>[] = [
+    {
+      key: 'venta',
+      header: 'Venta',
+      render: (venta) => <span className="font-semibold">#{venta.id}</span>,
+    },
+    {
+      key: 'fecha',
+      header: 'Fecha',
+      render: (venta) => formatVentaDate(venta.fecha),
+    },
+    {
+      key: 'unidades',
+      header: 'Unidades',
+      align: 'center',
+      render: (venta) =>
+        venta.detalles?.reduce((total, detalle) => total + detalle.cantidad, 0) ?? 0,
+    },
+    ...(MOSTRAR_MONTO_PROPIO
+      ? [
+          {
+            key: 'total',
+            header: 'Total',
+            align: 'right' as const,
+            render: (venta: BackendVenta) => formatCurrency(venta.total),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title={`Hola, ${user?.nombre.trim().split(/\s+/)[0] || 'bienvenido'}`}
+        description={formatDashboardDate(new Date())}
+        actions={
+          <Button
+            type="button"
+            onClick={() => router.push('/ventas/nueva')}
+            disabled={soloLectura}
+            title={soloLectura ? motivoSoloLectura : undefined}
+          >
+            <LuBanknote aria-hidden="true" size={16} />
+            Nueva venta
+          </Button>
+        }
+      />
+
+      <div className="space-y-6">
+        <section aria-label="Mis ventas de hoy">
+          <Card title="Mis ventas de hoy" className="border-zinc-200/80 shadow-sm">
+            {misVentasLoading ? (
+              <div className="grid grid-cols-2 gap-3" aria-label="Cargando tus ventas de hoy">
+                <div className="h-16 animate-pulse rounded-lg bg-zinc-100" />
+                <div className="h-16 animate-pulse rounded-lg bg-zinc-100" />
+                {MOSTRAR_MONTO_PROPIO && (
+                  <div className="col-span-2 h-16 animate-pulse rounded-lg bg-zinc-100 sm:col-span-1" />
+                )}
+              </div>
+            ) : misVentasError ? (
+              <div>
+                <p role="alert" className="text-sm text-red-700">{misVentasError}</p>
+                <Button type="button" className="mt-3" onClick={() => void cargarMisVentas()}>
+                  Reintentar
+                </Button>
+              </div>
+            ) : misVentas ? (
+              <>
+                <div
+                  className={`grid grid-cols-2 gap-3 ${
+                    MOSTRAR_MONTO_PROPIO ? 'sm:grid-cols-3' : ''
+                  }`}
+                >
+                  <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+                    <p className="text-sm text-zinc-600">Cantidad de ventas</p>
+                    <p className="mt-1 text-2xl font-semibold tabular-nums">
+                      {misVentas.cantidadVentas.toLocaleString('es-AR')}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
+                    <p className="text-sm text-zinc-600">Unidades vendidas</p>
+                    <p className="mt-1 text-2xl font-semibold tabular-nums">
+                      {misVentas.unidadesVendidas.toLocaleString('es-AR')}
+                    </p>
+                  </div>
+                  {MOSTRAR_MONTO_PROPIO && (
+                    <div className="col-span-2 rounded-lg border border-zinc-200 bg-zinc-50 p-4 sm:col-span-1">
+                      <p className="text-sm text-zinc-600">Monto vendido</p>
+                      <p className="mt-1 text-2xl font-semibold tabular-nums">
+                        {formatCurrency(misVentas.totalVendido)}
+                      </p>
+                    </div>
+                  )}
+                </div>
+                {misVentas.cantidadVentas === 0 && (
+                  <p className="mt-4 text-sm text-zinc-500">
+                    Todavía no registraste ventas hoy.
+                  </p>
+                )}
+              </>
+            ) : null}
+          </Card>
+        </section>
+
+        <section aria-label="Mis últimas ventas">
+          <Card title="Mis últimas 5 ventas" className="border-zinc-200/80 shadow-sm">
+            {ventasLoading ? (
+              <div className="flex flex-col gap-2" aria-label="Cargando tus últimas ventas">
+                {[0, 1, 2].map((item) => (
+                  <div key={item} className="h-12 animate-pulse rounded-lg bg-zinc-100" />
+                ))}
+              </div>
+            ) : ventasError ? (
+              <div>
+                <p role="alert" className="text-sm text-red-700">{ventasError}</p>
+                <Button type="button" className="mt-3" onClick={() => void cargarUltimasVentas()}>
+                  Reintentar
+                </Button>
+              </div>
+            ) : (
+              <Table
+                columns={columnas}
+                data={ventas}
+                getRowKey={(venta) => venta.id}
+                emptyMessage="Todavía no registraste ventas."
+              />
+            )}
+          </Card>
+        </section>
+      </div>
+    </>
+  );
+}
+
+function AdminDashboardPage() {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const { user } = useAuth();
@@ -680,4 +880,12 @@ export default function DashboardPage() {
       )}
     </>
   );
+}
+
+export default function DashboardPage() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) return <DashboardSkeleton />;
+  if (user?.rol === 'VENDEDOR') return <VendedorDashboard />;
+  return <AdminDashboardPage />;
 }

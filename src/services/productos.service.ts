@@ -10,7 +10,7 @@ export interface BackendProducto {
   nombre: string;
   descripcion?: string | null;
   codigoBarras: string | null;
-  precioCompra: number | string;
+  precioCompra?: number | string | null;
   precioCompraPaquete?: number | string | null;
   unidadesPorPaquete?: number | null;
   precioVenta: number | string;
