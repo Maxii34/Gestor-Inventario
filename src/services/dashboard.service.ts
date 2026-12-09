@@ -1,28 +1,6 @@
 import { apiRequest } from '@/lib/api/client';
-import { cargarTodasLasPaginas } from '@/lib/api/paginacion';
-import { MODULO_CLIENTES } from '@/lib/config';
 import type { ApiListResponse } from '@/types/api';
-import type {
-  DatosDashboard,
-  EstadoStockBajo,
-  EstadoVentaReciente,
-  ProductoStockBajo,
-  VentaReciente,
-} from '@/types/dashboard';
-
-interface BackendCategoria {
-  id: number;
-  nombre: string;
-}
-
-interface BackendProducto {
-  id: number;
-  nombre: string;
-  stock: number;
-  stockMinimo: number;
-  activo: boolean;
-  categoria?: BackendCategoria | null;
-}
+import type { DatosDashboard, EstadoVentaReciente, VentaReciente } from '@/types/dashboard';
 
 interface BackendVenta {
   id: number;
@@ -38,7 +16,6 @@ interface BackendVenta {
 }
 
 const VENTAS_RECIENTES_LIMIT = 5;
-const STOCK_BAJO_MAX = 5;
 
 const ESTADO_VENTA: Record<string, EstadoVentaReciente> = {
   PENDIENTE: 'Pendiente',
@@ -69,42 +46,21 @@ function formatoFecha(iso: string): string {
   }).format(fecha);
 }
 
-function mapEstadoStock(stockActual: number): EstadoStockBajo {
-  return stockActual === 0 ? 'Crítico' : 'Bajo';
-}
-
 export async function getDatosDashboard(): Promise<DatosDashboard> {
-  const [productos, ventas, clientes] = await Promise.all([
-    cargarTodasLasPaginas<BackendProducto>('/productos'),
-    apiRequest<ApiListResponse<BackendVenta>>(
-      `/ventas?page=1&limit=${VENTAS_RECIENTES_LIMIT}`,
-      { auth: true },
-    ),
-    MODULO_CLIENTES
-      ? apiRequest<ApiListResponse<unknown>>('/clientes?page=1&limit=1', { auth: true })
-      : Promise.resolve(null),
-  ]);
-
-  const conStockBajo = productos.filter(
-    (producto) => producto.stock <= producto.stockMinimo,
+  const ventas = await apiRequest<ApiListResponse<BackendVenta>>(
+    `/ventas?page=1&limit=${VENTAS_RECIENTES_LIMIT}`,
+    { auth: true },
   );
 
-  const stockBajo: ProductoStockBajo[] = conStockBajo.slice(0, STOCK_BAJO_MAX).map((producto) => ({
-    id: String(producto.id),
-    producto: producto.nombre,
-    categoria: producto.categoria?.nombre ?? '—',
-    stockActual: producto.stock,
-    stockMinimo: producto.stockMinimo,
-    estado: mapEstadoStock(producto.stock),
-  }));
-
-  const nombresProductos = new Map(productos.map((producto) => [producto.id, producto.nombre]));
   const ventasRecientes: VentaReciente[] = ventas.data.map((venta) => ({
     id: String(venta.id),
     venta: `#${venta.id}`,
     producto: venta.detalles?.length
       ? venta.detalles
-          .map((detalle) => detalle.producto?.nombre ?? nombresProductos.get(detalle.productoId) ?? '—')
+          .map(
+            (detalle) =>
+              detalle.producto?.nombre ?? `Producto #${detalle.productoId}`,
+          )
           .join(', ')
       : '—',
     fecha: formatoFecha(venta.fecha),
@@ -112,15 +68,5 @@ export async function getDatosDashboard(): Promise<DatosDashboard> {
     estado: ESTADO_VENTA[venta.estado] ?? 'Pendiente',
   }));
 
-  return {
-    resumen: {
-      totalProductos: productos.length,
-      productosActivos: productos.filter((producto) => producto.activo).length,
-      stockBajo: conStockBajo.length,
-      totalVentas: ventas.meta.total,
-      totalClientes: clientes?.meta.total ?? 0,
-    },
-    ventasRecientes,
-    stockBajo,
-  };
+  return { ventasRecientes };
 }
