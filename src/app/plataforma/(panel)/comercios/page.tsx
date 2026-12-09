@@ -19,6 +19,7 @@ import {
   LuSearch,
   LuShieldCheck,
   LuTags,
+  LuTrash2,
   LuUsers,
 } from 'react-icons/lu';
 import {
@@ -39,6 +40,7 @@ import { confirmAction, notifySuccess } from '@/lib/notifications/toast';
 import {
   cambiarPlanComercio,
   crearComercio,
+  eliminarComercio,
   extenderComercio,
   listarComercios,
   listarPagos,
@@ -91,7 +93,7 @@ const FORMULARIO_PAGO_INICIAL: RegistrarPagoInput = {
   nota: '',
 };
 
-type AccionComercio = 'suspender' | 'extender' | 'plan' | 'pago';
+type AccionComercio = 'suspender' | 'extender' | 'plan' | 'pago' | 'eliminar';
 
 interface EditarComercioForm {
   nombre: string;
@@ -179,6 +181,7 @@ export default function PlataformaDashboardPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [isActing, setIsActing] = useState(false);
   const [suspendReason, setSuspendReason] = useState('');
+  const [deleteSlug, setDeleteSlug] = useState('');
   const [extendDays, setExtendDays] = useState('10');
   const [selectedPlan, setSelectedPlan] = useState<PlanComercio>('MENSUAL');
   const [paymentForm, setPaymentForm] = useState<RegistrarPagoInput>(FORMULARIO_PAGO_INICIAL);
@@ -308,6 +311,9 @@ export default function PlataformaDashboardPage() {
     if (nextAction === 'pago') {
       setPaymentForm({ ...FORMULARIO_PAGO_INICIAL });
     }
+    if (nextAction === 'eliminar') {
+      setDeleteSlug('');
+    }
     setAction(nextAction);
     setActionError(null);
   }
@@ -317,6 +323,7 @@ export default function PlataformaDashboardPage() {
     setAction(null);
     setActionError(null);
     setPaymentForm({ ...FORMULARIO_PAGO_INICIAL });
+    setDeleteSlug('');
   }
 
   async function reloadSelected(): Promise<void> {
@@ -351,6 +358,26 @@ export default function PlataformaDashboardPage() {
         await extenderComercio(selected.id, days);
       } else if (action === 'plan') {
         await cambiarPlanComercio(selected.id, selectedPlan);
+      } else if (action === 'eliminar') {
+        const slugEsperado = detail?.slug ?? selected.slug ?? '';
+        if (!slugEsperado) {
+          setActionError('No se pudo verificar el identificador del comercio.');
+          return;
+        }
+        if (deleteSlug.trim() !== slugEsperado) {
+          setActionError('El identificador no coincide con el del comercio.');
+          return;
+        }
+        await eliminarComercio(selected.id, deleteSlug.trim());
+        notifySuccess('Comercio eliminado', `${nombreComercio} se eliminó de la plataforma.`);
+        setAction(null);
+        setDeleteSlug('');
+        setSelected(null);
+        setDetail(null);
+        setPayments([]);
+        setIsLoading(true);
+        await loadComercios();
+        return;
       } else {
         const amount = Number(paymentForm.monto);
         if (!Number.isFinite(amount) || amount <= 0) {
@@ -981,6 +1008,28 @@ export default function PlataformaDashboardPage() {
                           </Button>
                         </li>
                       )}
+                      {estadoComercio(detail) === 'SUSPENDIDO' && (
+                        <li className="flex flex-col gap-2.5 bg-red-50/60 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex items-start gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-700">
+                              <LuTrash2 aria-hidden="true" size={16} />
+                            </span>
+                            <div>
+                              <p className="text-sm font-medium text-zinc-900">Eliminar comercio</p>
+                              <p className="text-xs text-zinc-500">Disponible solo con el comercio suspendido.</p>
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="danger"
+                            className="shrink-0 self-start sm:self-auto"
+                            onClick={() => openAction('eliminar')}
+                          >
+                            Eliminar
+                          </Button>
+                        </li>
+                      )}
                     </ul>
                   </section>
 
@@ -1044,7 +1093,9 @@ export default function PlataformaDashboardPage() {
               ? 'Extender suscripción'
               : action === 'plan'
                 ? 'Cambiar plan'
-                : 'Registrar pago'
+                : action === 'eliminar'
+                  ? 'Eliminar comercio'
+                  : 'Registrar pago'
         }
         description={selected ? `Comercio: ${selected.nombre}` : undefined}
         onClose={() => {
@@ -1055,8 +1106,8 @@ export default function PlataformaDashboardPage() {
             <Button type="button" variant="outline" disabled={isActing} onClick={closeAction}>
               Cancelar
             </Button>
-            <Button type="submit" form="accion-comercio" variant={action === 'suspender' ? 'danger' : 'primary'} disabled={isActing}>
-              {isActing ? 'Procesando…' : action === 'suspender' ? 'Suspender comercio' : 'Confirmar'}
+            <Button type="submit" form="accion-comercio" variant={action === 'suspender' || action === 'eliminar' ? 'danger' : 'primary'} disabled={isActing}>
+              {isActing ? 'Procesando…' : action === 'suspender' ? 'Suspender comercio' : action === 'eliminar' ? 'Eliminar definitivamente' : 'Confirmar'}
             </Button>
           </>
         }
@@ -1070,6 +1121,21 @@ export default function PlataformaDashboardPage() {
               onChange={(event) => setSuspendReason(event.target.value)}
               placeholder="Describí el motivo"
             />
+          )}
+          {action === 'eliminar' && (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-800">
+                Esta acción es irreversible. Para confirmar, escribí el identificador (slug) del comercio:{' '}
+                <strong>{detail?.slug ?? selected?.slug ?? '—'}</strong>
+              </div>
+              <Input
+                label="Identificador (slug)"
+                required
+                value={deleteSlug}
+                onChange={(event) => setDeleteSlug(event.target.value)}
+                placeholder={detail?.slug ?? selected?.slug ?? 'slug-del-comercio'}
+              />
+            </div>
           )}
           {action === 'extender' && (
             <Input

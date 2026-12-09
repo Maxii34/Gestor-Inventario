@@ -16,7 +16,7 @@ interface ResumenEstadisticasSectionProps {
 
 function Variacion({ valor }: { valor: number | null }) {
   if (valor === null || !Number.isFinite(valor)) {
-    return <p className="mt-2 text-xs text-zinc-500">Sin datos del perÃ­odo anterior</p>;
+    return <p className="mt-2 text-xs text-zinc-500">Sin datos del período anterior</p>;
   }
 
   const subio = valor > 0;
@@ -27,12 +27,12 @@ function Variacion({ valor }: { valor: number | null }) {
     : bajo
       ? 'text-red-700'
       : 'text-zinc-500';
-  const texto = subio ? 'AumentÃ³' : bajo ? 'DisminuyÃ³' : 'Sin cambios';
+  const texto = subio ? 'Aumentó' : bajo ? 'Disminuyó' : 'Sin cambios';
 
   return (
     <p className={`mt-2 flex items-center gap-1 text-xs ${color}`}>
       <Icono aria-hidden="true" size={14} />
-      <span>{texto} {formatearPorcentaje(Math.abs(valor))} respecto al perÃ­odo anterior</span>
+      <span>{texto} {formatearPorcentaje(Math.abs(valor))} respecto al período anterior</span>
     </p>
   );
 }
@@ -185,7 +185,7 @@ export function ResumenEstadisticasSection({
 
       {datos.actual.cantidadVentas === 0 && (
         <EmptyState
-          title="Sin ventas en este perÃ­odo"
+          title="Sin ventas en este período"
           description="No hay operaciones para mostrar en el resumen seleccionado."
         />
       )}
