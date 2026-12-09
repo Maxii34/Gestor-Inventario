@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Table } from '@/components/tables/Table';
-import type { TableColumn } from '@/components/tables';
+import { Pagination, type TableColumn } from '@/components/tables';
 import IndicadorActualizacion from '@/components/IndicadorActualizacion';
 import { obtenerProductosEstadisticas } from '@/services/estadisticas.service';
 import type {
@@ -14,11 +14,13 @@ import type {
   ProductoEstadistica,
 } from '@/types/estadisticas';
 import { formatearMoneda } from './formatos';
-import { useSeccionEstadisticas } from './useSeccionEstadisticas';
+import { useSeccionPaginada } from './useSeccionEstadisticas';
 
 interface ProductosEstadisticasSectionProps {
   periodo: ConsultaPeriodo;
 }
+
+const LIMITE_PAGINA = 10;
 
 const ORDENES: { value: OrdenProductosEstadisticas; label: string }[] = [
   { value: 'mas_vendidos', label: 'Más vendidos' },
@@ -72,17 +74,42 @@ export function ProductosEstadisticasSection({
   periodo,
 }: ProductosEstadisticasSectionProps) {
   const [orden, setOrden] = useState<OrdenProductosEstadisticas>('mas_vendidos');
-  const seccion = useSeccionEstadisticas(
-    () => obtenerProductosEstadisticas({ ...periodo, orden, limite: 10 }),
+  const [ranking, setRanking] = useState<ProductoEstadistica[] | null>(null);
+  const seccion = useSeccionPaginada(
+    (pagina) =>
+      obtenerProductosEstadisticas({
+        ...periodo,
+        orden,
+        page: pagina,
+        limit: LIMITE_PAGINA,
+      }),
     JSON.stringify({ periodo, orden }),
   );
 
+  useEffect(() => {
+    if (!seccion.datos) {
+      setRanking(null);
+      return;
+    }
+    if (seccion.datos.meta.page === 1) {
+      setRanking(seccion.datos.data);
+    }
+  }, [seccion.datos]);
+
+  const filas = seccion.datos?.data ?? [];
+  const productosRanking = ranking ?? [];
   const usaFacturacion = orden === 'mayor_facturacion';
   const valorDe = (fila: ProductoEstadistica): number =>
     usaFacturacion ? fila.ventas : fila.unidades;
-  const maximo = Math.max(1, ...(seccion.datos ?? []).map(valorDe));
+  const maximo = Math.max(1, ...productosRanking.map(valorDe));
   const formatearValor = (valor: number): string =>
     usaFacturacion ? formatearMoneda(valor) : `${valor.toLocaleString('es-AR')} u.`;
+  const etiquetaRanking =
+    orden === 'mayor_facturacion'
+      ? 'mayor facturación'
+      : orden === 'mas_vendidos'
+        ? 'más unidades vendidas'
+        : 'menos unidades vendidas';
 
   return (
     <section aria-labelledby="estadisticas-productos-titulo" className="space-y-3">
@@ -130,7 +157,7 @@ export function ProductosEstadisticasSection({
               Reintentar
             </Button>
           </div>
-        ) : !seccion.datos || seccion.datos.length === 0 ? (
+        ) : !seccion.datos || seccion.datos.meta.total === 0 ? (
           <EmptyState
             title="Sin productos para este período"
             description="No hay productos para el orden y el período seleccionados."
@@ -153,44 +180,62 @@ export function ProductosEstadisticasSection({
               </div>
             )}
 
-            <p id="productos-barras-resumen" className="text-sm text-zinc-600">
-              Los 10 productos con {usaFacturacion ? 'mayor facturación' : 'más unidades vendidas'} del período.
-            </p>
-            <ul
-              aria-labelledby="productos-barras-resumen"
-              className="space-y-3"
-            >
-              {seccion.datos.map((fila) => (
-                <li key={fila.productoId} className="space-y-1">
-                  <div className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="truncate font-medium text-zinc-800" title={fila.nombre}>
-                      {fila.nombre}
-                    </span>
-                    <span className="shrink-0 tabular-nums text-zinc-600">
-                      {formatearValor(valorDe(fila))}
-                    </span>
-                  </div>
-                  <div className="h-2 rounded-full bg-zinc-100" aria-hidden="true">
-                    <div
-                      className="h-full rounded-full bg-indigo-500"
-                      style={{ width: `${(valorDe(fila) / maximo) * 100}%` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
+            {productosRanking.length > 0 && (
+              <>
+                <p id="productos-barras-resumen" className="text-sm text-zinc-600">
+                  Los {productosRanking.length} productos con {etiquetaRanking} del período.
+                </p>
+                <ul
+                  aria-labelledby="productos-barras-resumen"
+                  className="space-y-3"
+                >
+                  {productosRanking.map((fila) => (
+                    <li key={fila.productoId} className="space-y-1">
+                      <div className="flex items-baseline justify-between gap-2 text-sm">
+                        <span className="truncate font-medium text-zinc-800" title={fila.nombre}>
+                          {fila.nombre}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-zinc-600">
+                          {formatearValor(valorDe(fila))}
+                        </span>
+                      </div>
+                      <div className="h-2 rounded-full bg-zinc-100" aria-hidden="true">
+                        <div
+                          className="h-full rounded-full bg-indigo-500"
+                          style={{ width: `${(valorDe(fila) / maximo) * 100}%` }}
+                        />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
 
             <details>
               <summary className="w-fit cursor-pointer text-sm font-medium text-indigo-700 underline underline-offset-2">
                 Ver datos
               </summary>
-              <div className="mt-3">
+              <div className="mt-3 space-y-3" aria-busy={seccion.cargando}>
+                {seccion.cargando && (
+                  <p role="status" aria-live="polite" className="text-xs text-zinc-500">
+                    Cargando página…
+                  </p>
+                )}
                 <Table
                   columns={COLUMNAS}
-                  data={seccion.datos}
+                  data={filas}
                   getRowKey={(fila) => fila.productoId}
                   caption="Productos del período"
                   emptyMessage="No hay productos para mostrar."
+                />
+                <Pagination
+                  simple
+                  page={seccion.pagina}
+                  totalPages={seccion.totalPaginas}
+                  totalItems={seccion.total}
+                  onPageChange={seccion.irAPagina}
+                  disabled={seccion.cargando}
+                  ariaLabel="Paginación de productos"
                 />
               </div>
             </details>

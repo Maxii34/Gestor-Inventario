@@ -6,12 +6,17 @@ import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Select, type SelectOption } from '@/components/ui/Select';
 import { Table } from '@/components/tables/Table';
-import type { TableColumn } from '@/components/tables';
+import { Pagination, type TableColumn } from '@/components/tables';
 import IndicadorActualizacion from '@/components/IndicadorActualizacion';
 import { obtenerProductosSinMovimiento } from '@/services/estadisticas.service';
-import type { ProductoSinMovimiento } from '@/types/estadisticas';
+import type {
+  ConsultaPeriodo,
+  ProductoSinMovimiento,
+} from '@/types/estadisticas';
 import { formatearFechaHora, formatearMoneda } from './formatos';
-import { useSeccionEstadisticas } from './useSeccionEstadisticas';
+import { useSeccionPaginada } from './useSeccionEstadisticas';
+
+const LIMITE_PAGINA = 10;
 
 const OPCIONES_DIAS: SelectOption[] = [
   { value: '30', label: 'Últimos 30 días' },
@@ -58,17 +63,24 @@ function Esqueleto() {
   );
 }
 
-export function ProductosSinMovimientoSection() {
+interface ProductosSinMovimientoSectionProps {
+  periodo: ConsultaPeriodo;
+}
+
+export function ProductosSinMovimientoSection({
+  periodo,
+}: ProductosSinMovimientoSectionProps) {
   const [dias, setDias] = useState(30);
-  const seccion = useSeccionEstadisticas(
-    () => obtenerProductosSinMovimiento(dias),
-    String(dias),
+  const seccion = useSeccionPaginada(
+    (pagina) =>
+      obtenerProductosSinMovimiento({ dias, page: pagina, limit: LIMITE_PAGINA }),
+    JSON.stringify({ periodo, dias }),
   );
 
-  const totalInmovilizado = (seccion.datos ?? []).reduce(
-    (total, fila) => total + fila.valorStock,
-    0,
-  );
+  const datos = seccion.datos;
+  const filas = datos?.data ?? [];
+  const totalInmovilizado = datos?.resumen.valorTotalStock ?? 0;
+  const totalProductos = datos?.meta.total ?? datos?.resumen.totalProductos ?? 0;
 
   return (
     <section
@@ -100,16 +112,16 @@ export function ProductosSinMovimientoSection() {
           />
         </div>
 
-        {seccion.cargando && !seccion.datos ? (
+        {seccion.cargando && !datos ? (
           <Esqueleto />
-        ) : seccion.error && !seccion.datos ? (
+        ) : seccion.error && !datos ? (
           <div className="space-y-3">
             <p role="alert" className="text-sm text-red-700">{seccion.error}</p>
             <Button type="button" onClick={() => void seccion.refrescar()}>
               Reintentar
             </Button>
           </div>
-        ) : !seccion.datos || seccion.datos.length === 0 ? (
+        ) : !datos || datos.meta.total === 0 ? (
           <EmptyState
             title="Sin productos inmovilizados"
             description="Ningún producto activo lleva ese período sin venderse."
@@ -138,16 +150,33 @@ export function ProductosSinMovimientoSection() {
                 {formatearMoneda(totalInmovilizado)}
               </p>
               <p className="mt-1 text-xs text-amber-800">
-                Suma del valor de stock de {seccion.datos.length.toLocaleString('es-AR')} productos sin ventas en el período.
+                Suma del valor de stock de {totalProductos.toLocaleString('es-AR')} productos sin ventas en el período.
               </p>
             </div>
 
-            <Table
-              columns={COLUMNAS}
-              data={seccion.datos}
-              getRowKey={(fila) => fila.productoId}
-              caption="Productos sin movimiento en el período"
-              emptyMessage="No hay productos sin movimiento."
+            <div aria-busy={seccion.cargando}>
+              {seccion.cargando && (
+                <p role="status" aria-live="polite" className="mb-2 text-xs text-zinc-500">
+                  Cargando página…
+                </p>
+              )}
+              <Table
+                columns={COLUMNAS}
+                data={filas}
+                getRowKey={(fila) => fila.productoId}
+                caption="Productos sin movimiento en el período"
+                emptyMessage="No hay productos sin movimiento."
+              />
+            </div>
+
+            <Pagination
+              simple
+              page={seccion.pagina}
+              totalPages={seccion.totalPaginas}
+              totalItems={seccion.total}
+              onPageChange={seccion.irAPagina}
+              disabled={seccion.cargando}
+              ariaLabel="Paginación de productos sin movimiento"
             />
           </>
         )}

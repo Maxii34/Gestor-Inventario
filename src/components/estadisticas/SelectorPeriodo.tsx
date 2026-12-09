@@ -74,10 +74,13 @@ function validarRango(desde: string, hasta: string): string | null {
 export function SelectorPeriodo({ value, onChange }: SelectorPeriodoProps) {
   const [periodo, setPeriodo] = useState<PeriodoEstadistica>(value.periodo);
   const [desde, setDesde] = useState(() => {
+    if (value.periodo === 'personalizado') return value.desde;
     const hoy = new Date();
     return fechaLocalISO(new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 6));
   });
-  const [hasta, setHasta] = useState(() => fechaLocalISO(new Date()));
+  const [hasta, setHasta] = useState(() => (
+    value.periodo === 'personalizado' ? value.hasta : fechaLocalISO(new Date())
+  ));
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -97,6 +100,7 @@ export function SelectorPeriodo({ value, onChange }: SelectorPeriodoProps) {
 
   const errorRango =
     periodo === 'personalizado' ? validarRango(desde, hasta) : null;
+  const hoy = fechaLocalISO(new Date());
 
   function cambiarPeriodo(valor: string): void {
     if (!esPeriodoEstadistica(valor)) return;
@@ -122,8 +126,8 @@ export function SelectorPeriodo({ value, onChange }: SelectorPeriodoProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <div className="w-full sm:max-w-56">
+    <div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)] md:items-start">
+      <div className="w-full">
         <Select
           label="Período"
           value={periodo}
@@ -131,43 +135,49 @@ export function SelectorPeriodo({ value, onChange }: SelectorPeriodoProps) {
           onChange={(event) => cambiarPeriodo(event.currentTarget.value)}
         />
       </div>
-      {periodo === 'personalizado' && (
-        <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-end">
-          <Input
-            label="Desde"
-            type="date"
-            value={desde}
-            max={hasta || undefined}
-            onChange={(event) => {
-              setDesde(event.currentTarget.value);
-              setError(null);
-            }}
-          />
-          <Input
-            label="Hasta"
-            type="date"
-            value={hasta}
-            min={desde || undefined}
-            onChange={(event) => {
-              setHasta(event.currentTarget.value);
-              setError(null);
-            }}
-          />
-          <Button
-            type="button"
-            onClick={aplicarRango}
-            disabled={Boolean(errorRango)}
-            className="shrink-0"
-          >
-            Aplicar
-          </Button>
-          <p className="text-xs text-zinc-500 sm:self-center" aria-live="polite">
-            {mostrarFecha(desde)} — {mostrarFecha(hasta)}
-          </p>
-        </div>
-      )}
+      <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] xl:items-end">
+        <Input
+          label="Desde"
+          type="date"
+          value={desde}
+          max={hasta || undefined}
+          disabled={periodo !== 'personalizado'}
+          onChange={(event) => {
+            setDesde(event.currentTarget.value);
+            setError(null);
+          }}
+        />
+        <Input
+          label="Hasta"
+          type="date"
+          value={hasta}
+          min={desde || undefined}
+          max={hoy}
+          disabled={periodo !== 'personalizado'}
+          onChange={(event) => {
+            setHasta(event.currentTarget.value);
+            setError(null);
+          }}
+        />
+        <Button
+          type="button"
+          onClick={aplicarRango}
+          disabled={periodo !== 'personalizado' || Boolean(errorRango)}
+          className="sm:col-span-2 sm:justify-self-start xl:col-span-1"
+        >
+          Aplicar
+        </Button>
+        <p
+          className={`text-xs sm:col-span-2 xl:col-span-3 ${
+            periodo === 'personalizado' ? 'text-zinc-500' : 'text-zinc-400'
+          }`}
+          aria-live="polite"
+        >
+          {mostrarFecha(desde)} — {mostrarFecha(hasta)}
+        </p>
+      </div>
       {(error || errorRango) && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-red-700 md:col-span-2">
           {error ?? errorRango}
         </p>
       )}

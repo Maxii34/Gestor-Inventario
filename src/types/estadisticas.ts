@@ -1,3 +1,5 @@
+import type { PageMeta } from '@/types/api';
+
 export type PeriodoEstadistica =
   | 'hoy'
   | 'ultimos_7_dias'
@@ -119,6 +121,8 @@ export type OrdenProductosEstadisticas =
 export type ProductosEstadisticasQuery = ConsultaPeriodo & {
   orden?: OrdenProductosEstadisticas;
   limite?: number;
+  page?: number;
+  limit?: number;
 };
 
 export interface ProductoEstadistica {
@@ -140,6 +144,22 @@ export interface ProductoSinMovimiento {
   diasSinVenta: number | null;
 }
 
+export interface ResumenSinMovimiento {
+  totalProductos: number;
+  valorTotalStock: number;
+}
+
+export interface ProductosSinMovimientoPagina {
+  data: ProductoSinMovimiento[];
+  meta: PageMeta;
+  resumen: ResumenSinMovimiento;
+}
+
+export interface ProductosEstadisticasPagina {
+  data: ProductoEstadistica[];
+  meta: PageMeta;
+}
+
 export interface ProductoMayorStock {
   productoId: number;
   nombre: string;
@@ -156,6 +176,27 @@ export interface InventarioEstadisticas {
   valorVenta: number;
   margenPotencial: number;
   mayorStock: ProductoMayorStock[];
+}
+
+export type OrdenInventarioProductos =
+  | 'mayor_valor'
+  | 'mayor_stock'
+  | 'stock_bajo'
+  | 'sin_stock';
+
+export interface ProductoInventario {
+  productoId: number;
+  nombre: string;
+  categoria: string;
+  stock: number;
+  stockMinimo: number;
+  valorCosto: number;
+  valorVenta: number;
+}
+
+export interface InventarioProductosPagina {
+  data: ProductoInventario[];
+  meta: PageMeta;
 }
 
 export interface VendedorEstadistica {

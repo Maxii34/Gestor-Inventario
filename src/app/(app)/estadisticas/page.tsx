@@ -11,10 +11,26 @@ import {
 } from '@/components/estadisticas';
 import type { ConsultaPeriodo } from '@/types/estadisticas';
 
+function fechaLocalISO(fecha: Date): string {
+  const anio = fecha.getFullYear();
+  const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+  const dia = String(fecha.getDate()).padStart(2, '0');
+  return `${anio}-${mes}-${dia}`;
+}
+
+function obtenerPeriodoInicial(): ConsultaPeriodo {
+  const hoy = new Date();
+  return {
+    periodo: 'personalizado',
+    desde: fechaLocalISO(
+      new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 6),
+    ),
+    hasta: fechaLocalISO(hoy),
+  };
+}
+
 export default function EstadisticasPage() {
-  const [periodo, setPeriodo] = useState<ConsultaPeriodo>({
-    periodo: 'ultimos_30_dias',
-  });
+  const [periodo, setPeriodo] = useState<ConsultaPeriodo>(obtenerPeriodoInicial);
 
   return (
     <div className="space-y-6">
@@ -30,8 +46,8 @@ export default function EstadisticasPage() {
       <ResumenEstadisticasSection periodo={periodo} />
       <EvolucionVentasSection periodo={periodo} />
       <ProductosEstadisticasSection periodo={periodo} />
-      <ProductosSinMovimientoSection />
-      <InventarioEstadisticasSection />
+      <ProductosSinMovimientoSection periodo={periodo} />
+      <InventarioEstadisticasSection periodo={periodo} />
     </div>
   );
 }

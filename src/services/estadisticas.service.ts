@@ -1,13 +1,16 @@
 import { apiRequest } from '@/lib/api/client';
-import type { ApiSuccess } from '@/types/api';
+import type { ApiListResponse, ApiSuccess } from '@/types/api';
 import type {
   ActividadEstadisticas,
   ConsultaPeriodo,
   InventarioEstadisticas,
+  InventarioProductosPagina,
   MisVentas,
+  OrdenInventarioProductos,
   ProductoEstadistica,
-  ProductoSinMovimiento,
+  ProductosEstadisticasPagina,
   ProductosEstadisticasQuery,
+  ProductosSinMovimientoPagina,
   Recaudacion,
   RangoFechasEstadisticas,
   ResumenEstadisticas,
@@ -24,21 +27,27 @@ export type {
   ConsultaPeriodo,
   GranularidadSerie,
   InventarioEstadisticas,
+  InventarioProductosPagina,
   MetricasResumen,
   MisVentas,
+  OrdenInventarioProductos,
   OrdenProductosEstadisticas,
   PeriodoEstadistica,
   PeriodoMisVentas,
   PeriodoPreset,
   ProductoEstadistica,
+  ProductoInventario,
   ProductoMayorStock,
   ProductoSinMovimiento,
+  ProductosEstadisticasPagina,
   ProductosEstadisticasQuery,
+  ProductosSinMovimientoPagina,
   PuntoSerie,
   Recaudacion,
   RangoFechasEstadisticas,
   ResumenEstadisticas,
   ResumenPeriodo,
+  ResumenSinMovimiento,
   SerieEstadisticas,
   SerieEstadisticasQuery,
   VariacionResumen,
@@ -123,27 +132,55 @@ export async function obtenerActividadEstadisticas(
 
 export async function obtenerProductosEstadisticas(
   query: ProductosEstadisticasQuery,
-): Promise<ProductoEstadistica[]> {
+): Promise<ProductosEstadisticasPagina> {
   const params = parametrosPeriodo(query);
   if (query.orden) params.set('orden', query.orden);
   if (query.limite !== undefined) params.set('limite', String(query.limite));
-  const response = await apiRequest<ApiSuccess<ProductoEstadistica[]>>(
+  if (query.page !== undefined) params.set('page', String(query.page));
+  if (query.limit !== undefined) params.set('limit', String(query.limit));
+  const response = await apiRequest<ApiListResponse<ProductoEstadistica>>(
     `/estadisticas/productos?${params.toString()}`,
     { auth: true },
   );
-  return response.data;
+  return { data: response.data, meta: response.meta };
 }
 
-export async function obtenerProductosSinMovimiento(dias?: number): Promise<ProductoSinMovimiento[]> {
+export async function obtenerProductosSinMovimiento(
+  opciones: { dias?: number; page?: number; limit?: number } = {},
+): Promise<ProductosSinMovimientoPagina> {
   const params = new URLSearchParams();
-  if (dias !== undefined) params.set('dias', String(dias));
+  if (opciones.dias !== undefined) params.set('dias', String(opciones.dias));
+  if (opciones.page !== undefined) params.set('page', String(opciones.page));
+  if (opciones.limit !== undefined) params.set('limit', String(opciones.limit));
   const search = params.toString();
   const query = search ? `?${search}` : '';
-  const response = await apiRequest<ApiSuccess<ProductoSinMovimiento[]>>(
-    `/estadisticas/sin-movimiento${query}`,
+  const response = await apiRequest<
+    ApiListResponse<ProductoSinMovimiento> & {
+      resumen: ProductosSinMovimientoPagina['resumen'];
+    }
+  >(`/estadisticas/sin-movimiento${query}`, { auth: true });
+  return {
+    data: response.data,
+    meta: response.meta,
+    resumen: response.resumen,
+  };
+}
+
+export async function obtenerInventarioProductos(
+  orden: OrdenInventarioProductos,
+  page = 1,
+  limit = 10,
+): Promise<InventarioProductosPagina> {
+  const params = new URLSearchParams({
+    orden,
+    page: String(page),
+    limit: String(limit),
+  });
+  const response = await apiRequest<ApiListResponse<ProductoInventario>>(
+    `/estadisticas/inventario/productos?${params.toString()}`,
     { auth: true },
   );
-  return response.data;
+  return { data: response.data, meta: response.meta };
 }
 
 export async function obtenerEstadisticasInventario(): Promise<InventarioEstadisticas> {

@@ -1,18 +1,59 @@
 'use client';
 
+import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Table } from '@/components/tables/Table';
-import type { TableColumn } from '@/components/tables';
+import { Pagination, type TableColumn } from '@/components/tables';
 import IndicadorActualizacion from '@/components/IndicadorActualizacion';
-import { obtenerEstadisticasInventario } from '@/services/estadisticas.service';
-import type { ProductoMayorStock } from '@/types/estadisticas';
+import {
+  obtenerEstadisticasInventario,
+  obtenerInventarioProductos,
+} from '@/services/estadisticas.service';
+import type {
+  ConsultaPeriodo,
+  OrdenInventarioProductos,
+  ProductoInventario,
+} from '@/types/estadisticas';
 import { formatearMoneda } from './formatos';
-import { useSeccionEstadisticas } from './useSeccionEstadisticas';
+import {
+  useSeccionEstadisticas,
+  useSeccionPaginada,
+} from './useSeccionEstadisticas';
 
-const COLUMNAS_MAYOR_STOCK: TableColumn<ProductoMayorStock>[] = [
+const LIMITE_PAGINA = 10;
+
+const PESTANAS: {
+  value: OrdenInventarioProductos;
+  label: string;
+  vacio: string;
+}[] = [
+  {
+    value: 'mayor_valor',
+    label: 'Mayor valor',
+    vacio: 'No hay productos con stock para valorizar.',
+  },
+  {
+    value: 'mayor_stock',
+    label: 'Mayor stock',
+    vacio: 'No hay productos con stock disponible.',
+  },
+  {
+    value: 'stock_bajo',
+    label: 'Stock bajo',
+    vacio: 'No hay productos con stock bajo.',
+  },
+  {
+    value: 'sin_stock',
+    label: 'Sin stock',
+    vacio: 'No hay productos sin stock.',
+  },
+];
+
+const COLUMNAS: TableColumn<ProductoInventario>[] = [
   { key: 'nombre', header: 'Producto' },
+  { key: 'categoria', header: 'Categoría' },
   {
     key: 'stock',
     header: 'Stock',
@@ -20,10 +61,22 @@ const COLUMNAS_MAYOR_STOCK: TableColumn<ProductoMayorStock>[] = [
     render: (fila) => fila.stock.toLocaleString('es-AR'),
   },
   {
+    key: 'stockMinimo',
+    header: 'Stock mínimo',
+    align: 'right',
+    render: (fila) => fila.stockMinimo.toLocaleString('es-AR'),
+  },
+  {
     key: 'valorCosto',
     header: 'Valor a costo',
     align: 'right',
     render: (fila) => formatearMoneda(fila.valorCosto),
+  },
+  {
+    key: 'valorVenta',
+    header: 'Valor a venta',
+    align: 'right',
+    render: (fila) => formatearMoneda(fila.valorVenta),
   },
 ];
 
@@ -40,12 +93,34 @@ function Esqueleto() {
   );
 }
 
-export function InventarioEstadisticasSection() {
+function EsqueletoTabla() {
+  return (
+    <div className="space-y-2" aria-label="Cargando productos del inventario" aria-busy="true">
+      {Array.from({ length: 5 }, (_, indice) => (
+        <div key={indice} className="h-12 animate-pulse rounded-lg bg-zinc-100" />
+      ))}
+    </div>
+  );
+}
+
+interface InventarioEstadisticasSectionProps {
+  periodo: ConsultaPeriodo;
+}
+
+export function InventarioEstadisticasSection({
+  periodo,
+}: InventarioEstadisticasSectionProps) {
+  const [orden, setOrden] = useState<OrdenInventarioProductos>('mayor_valor');
   const seccion = useSeccionEstadisticas(
     obtenerEstadisticasInventario,
     'inventario',
   );
+  const listado = useSeccionPaginada(
+    (pagina) => obtenerInventarioProductos(orden, pagina, LIMITE_PAGINA),
+    JSON.stringify({ periodo, orden }),
+  );
   const datos = seccion.datos;
+  const pestana = PESTANAS.find((opcion) => opcion.value === orden) ?? PESTANAS[0];
 
   const total = datos?.totalProductos ?? 0;
   const porcentaje = (cantidad: number): number =>
@@ -160,17 +235,87 @@ export function InventarioEstadisticasSection() {
               </p>
             )}
 
-            <div>
-              <h3 className="mb-2 text-sm font-semibold text-zinc-800">
-                Productos con más stock acumulado
-              </h3>
-              <Table
-                columns={COLUMNAS_MAYOR_STOCK}
-                data={datos.mayorStock}
-                getRowKey={(fila) => fila.productoId}
-                caption="Los 10 productos con mayor valor de stock"
-                emptyMessage="No hay productos con stock."
-              />
+            <div className="space-y-3">
+              <div role="tablist" aria-label="Filtrar productos del inventario" className="flex flex-wrap gap-2">
+                {PESTANAS.map((opcion) => {
+                  const activa = orden === opcion.value;
+                  return (
+                    <button
+                      key={opcion.value}
+                      type="button"
+                      role="tab"
+                      aria-selected={activa}
+                      onClick={() => setOrden(opcion.value)}
+                      className={`min-h-11 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 ${
+                        activa
+                          ? 'border-zinc-900 bg-zinc-900 text-white'
+                          : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50'
+                      }`}
+                    >
+                      {opcion.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {listado.cargando && !listado.datos ? (
+                <EsqueletoTabla />
+              ) : listado.error && !listado.datos ? (
+                <div className="space-y-3">
+                  <p role="alert" className="text-sm text-red-700">{listado.error}</p>
+                  <Button type="button" onClick={() => void listado.refrescar()}>
+                    Reintentar
+                  </Button>
+                </div>
+              ) : !listado.datos || listado.datos.meta.total === 0 ? (
+                <EmptyState
+                  title={`Sin productos en "${pestana.label}"`}
+                  description={pestana.vacio}
+                />
+              ) : (
+                <>
+                  {listado.error && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-red-50 px-3 py-2">
+                      <p role="alert" className="text-sm text-red-700">
+                        No se pudo actualizar: {listado.error}
+                      </p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void listado.refrescar()}
+                      >
+                        Reintentar
+                      </Button>
+                    </div>
+                  )}
+
+                  <div aria-busy={listado.cargando}>
+                    {listado.cargando && (
+                      <p role="status" aria-live="polite" className="mb-2 text-xs text-zinc-500">
+                        Cargando página…
+                      </p>
+                    )}
+                    <Table
+                      columns={COLUMNAS}
+                      data={listado.datos.data}
+                      getRowKey={(fila) => fila.productoId}
+                      caption={`Productos en "${pestana.label}"`}
+                      emptyMessage={pestana.vacio}
+                    />
+                  </div>
+
+                  <Pagination
+                    simple
+                    page={listado.pagina}
+                    totalPages={listado.totalPaginas}
+                    totalItems={listado.total}
+                    onPageChange={listado.irAPagina}
+                    disabled={listado.cargando}
+                    ariaLabel={`Paginación de ${pestana.label}`}
+                  />
+                </>
+              )}
             </div>
           </>
         )}
