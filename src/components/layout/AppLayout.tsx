@@ -16,6 +16,7 @@ const SECTION_TITLES: Record<string, string> = {
   "/clientes": "Clientes",
   "/ventas": "Ventas",
   "/ventas/nueva": "Nueva venta",
+  "/estadisticas": "Estadísticas",
   "/usuarios": "Usuarios",
   "/soporte": "Centro de ayuda",
 };

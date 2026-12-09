@@ -254,7 +254,10 @@ function VentasPorVendedorSection() {
         setError(null);
       }
       try {
-        const resultado = await obtenerVentasPorVendedor(desdeParam, hastaParam);
+        const resultado = await obtenerVentasPorVendedor({
+          desde: desdeParam,
+          hasta: hastaParam,
+        });
         ultimoRangoRef.current = { desde: desdeParam, hasta: hastaParam };
         setDatos((anterior) =>
           mismoContenido(anterior, resultado) ? anterior : resultado,

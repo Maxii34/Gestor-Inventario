@@ -9,6 +9,7 @@ import {
   LuBanknote,
   LuBoxes,
   LuChevronDown,
+  LuChartColumn,
   LuLayoutDashboard,
   LuLifeBuoy,
   LuLogOut,
@@ -76,6 +77,13 @@ const NAV_ITEMS = [
     icon: LuBanknote,
     accent: "border-emerald-400 bg-emerald-500/10 text-emerald-200",
     accentIcon: "text-emerald-400",
+  },
+  {
+    href: "/estadisticas",
+    label: "Estadísticas",
+    icon: LuChartColumn,
+    accent: "border-indigo-400 bg-indigo-500/10 text-indigo-200",
+    accentIcon: "text-indigo-400",
   },
   {
     href: "/usuarios",
@@ -179,6 +187,7 @@ function SidebarContent({
           {NAV_ITEMS.filter(
             (item) =>
               (item.href !== "/usuarios" || isAdmin) &&
+              (item.href !== "/estadisticas" || isAdmin) &&
               (item.href !== "/clientes" || MODULO_CLIENTES),
           ).map((item) => {
             const active = isActive(pathname, item.href, item.href === "/ventas");
