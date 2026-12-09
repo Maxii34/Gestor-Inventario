@@ -83,15 +83,16 @@ export function useRecaudacion(enabled = true) {
   }, [consultar]);
 
   useEffect(() => {
-    if (!enabled) {
-      setDatos(null);
-      setError(null);
-      setIsLoading(false);
-      return;
-    }
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void consultar(rangoInicial.desde, rangoInicial.hasta);
+      if (cancelled) return;
+      if (!enabled) {
+        setDatos(null);
+        setError(null);
+        setIsLoading(false);
+        return;
+      }
+      void consultar(rangoInicial.desde, rangoInicial.hasta);
     });
     return () => {
       cancelled = true;

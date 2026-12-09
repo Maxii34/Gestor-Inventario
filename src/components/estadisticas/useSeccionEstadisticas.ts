@@ -28,10 +28,17 @@ export function useSeccionEstadisticas<T>(
   const [cargando, setCargando] = useState(true);
   const cargarRef = useRef(cargarDatos);
   const secuenciaRef = useRef(0);
-  cargarRef.current = cargarDatos;
 
-  const cargar = useCallback(async (): Promise<void> => {
+  useEffect(() => {
+    cargarRef.current = cargarDatos;
+  }, [cargarDatos]);
+
+  const cargar = useCallback(async (reiniciar = false): Promise<void> => {
     const secuencia = ++secuenciaRef.current;
+    if (reiniciar) {
+      setDatos(null);
+      setError(null);
+    }
     setCargando(true);
     setError(null);
     try {
@@ -53,10 +60,13 @@ export function useSeccionEstadisticas<T>(
   });
 
   useEffect(() => {
-    setDatos(null);
-    setError(null);
-    void cargar().catch(() => undefined);
+    let cancelado = false;
+    void Promise.resolve().then(() => {
+      if (cancelado) return;
+      void cargar(true).catch(() => undefined);
+    });
     return () => {
+      cancelado = true;
       secuenciaRef.current += 1;
     };
   }, [clave, cargar]);

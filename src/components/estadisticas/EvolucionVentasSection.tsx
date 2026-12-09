@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -8,19 +8,18 @@ import { Select, type SelectOption } from '@/components/ui/Select';
 import { Table } from '@/components/tables/Table';
 import type { TableColumn } from '@/components/tables';
 import IndicadorActualizacion from '@/components/IndicadorActualizacion';
-import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { obtenerSerieEstadisticas } from '@/services/estadisticas.service';
 import type {
   ConsultaPeriodo,
   GranularidadSerie,
   PuntoSerie,
-  SerieEstadisticas,
 } from '@/types/estadisticas';
 import {
   formatearFechaISO,
   formatearMoneda,
   formatearPesosAbreviados,
 } from './formatos';
+import { useSeccionEstadisticas } from './useSeccionEstadisticas';
 
 type GranularidadSeleccionada = GranularidadSerie | 'auto';
 
@@ -42,12 +41,6 @@ const OPCIONES_GRANULARIDAD: SelectOption[] = [
 
 function esGranularidad(valor: string): valor is GranularidadSeleccionada {
   return OPCIONES_GRANULARIDAD.some((opcion) => opcion.value === valor);
-}
-
-function mensajeDeError(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'No se pudo cargar la evolución de ventas.';
 }
 
 function EsqueletoGrafico() {
@@ -79,75 +72,39 @@ export function EvolucionVentasSection({
   const [granularidad, setGranularidad] =
     useState<GranularidadSeleccionada>('auto');
   const [comparar, setComparar] = useState(false);
-  const [datos, setDatos] = useState<SerieEstadisticas | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [cargando, setCargando] = useState(true);
   const [indiceActivo, setIndiceActivo] = useState<number | null>(null);
-  const consultaRef = useRef({ periodo, granularidad, comparar });
-  const secuenciaRef = useRef(0);
-  const consultaCargadaRef = useRef('');
-  consultaRef.current = { periodo, granularidad, comparar };
 
-  const cargar = useCallback(async () => {
-    const secuencia = ++secuenciaRef.current;
-    const consulta = consultaRef.current;
-    const clave = JSON.stringify(consulta);
-    setCargando(true);
-    setError(null);
-    try {
-      const resultado = await obtenerSerieEstadisticas({
-        ...consulta.periodo,
-        granularidad: consulta.granularidad === 'auto'
-          ? undefined
-          : consulta.granularidad,
-        comparar: consulta.comparar,
-      });
-      if (secuencia !== secuenciaRef.current) return;
-      consultaCargadaRef.current = clave;
-      setDatos(resultado);
-    } catch (error) {
-      if (secuencia !== secuenciaRef.current) return;
-      setError(mensajeDeError(error));
-      throw error;
-    } finally {
-      if (secuencia === secuenciaRef.current) setCargando(false);
-    }
-  }, []);
+  const {
+    datos,
+    error,
+    cargando,
+    ultimaActualizacion,
+    actualizando,
+    hayError,
+    refrescar,
+  } = useSeccionEstadisticas(
+    () =>
+      obtenerSerieEstadisticas({
+        ...periodo,
+        granularidad: granularidad === 'auto' ? undefined : granularidad,
+        comparar,
+      }),
+    JSON.stringify({ periodo, granularidad, comparar }),
+  );
 
-  const autoRefresh = useAutoRefresh(cargar, {
-    intervaloMs: 300000,
-    inactividadMs: 0,
-  });
   const encabezado = (
     <div className="flex items-center justify-between gap-3">
       <h2 id="estadisticas-evolucion-titulo" className="text-lg font-semibold text-zinc-900">
         Evolución de ventas
       </h2>
       <IndicadorActualizacion
-        ultimaActualizacion={autoRefresh.ultimaActualizacion}
-        actualizando={autoRefresh.actualizando}
-        hayError={autoRefresh.hayError}
-        refrescar={autoRefresh.refrescar}
+        ultimaActualizacion={ultimaActualizacion}
+        actualizando={actualizando}
+        hayError={hayError}
+        refrescar={refrescar}
       />
     </div>
   );
-
-  useEffect(() => {
-    const clave = JSON.stringify({ periodo, granularidad, comparar });
-    const secuencia = ++secuenciaRef.current;
-    consultaCargadaRef.current = '';
-    setDatos(null);
-    setError(null);
-    void autoRefresh.refrescar().then(() => {
-      if (secuencia !== secuenciaRef.current) return;
-      if (consultaCargadaRef.current !== clave) {
-        void autoRefresh.refrescar();
-      }
-    });
-    return () => {
-      secuenciaRef.current += 1;
-    };
-  }, [periodo, granularidad, comparar, autoRefresh.refrescar]);
 
   const filas = useMemo<FilaSerie[]>(
     () =>
@@ -242,7 +199,7 @@ export function EvolucionVentasSection({
         <Card>
           <div className="space-y-3">
             <p role="alert" className="text-sm text-red-700">{error}</p>
-            <Button type="button" onClick={() => void autoRefresh.refrescar()}>
+            <Button type="button" onClick={() => void refrescar()}>
               Reintentar
             </Button>
           </div>
@@ -287,7 +244,7 @@ export function EvolucionVentasSection({
               type="button"
               size="sm"
               variant="outline"
-              onClick={() => void autoRefresh.refrescar()}
+              onClick={() => void refrescar()}
             >
               Reintentar
             </Button>

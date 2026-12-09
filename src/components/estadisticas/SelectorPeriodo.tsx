@@ -81,11 +81,18 @@ export function SelectorPeriodo({ value, onChange }: SelectorPeriodoProps) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setPeriodo(value.periodo);
-    if (value.periodo === 'personalizado') {
-      setDesde(value.desde);
-      setHasta(value.hasta);
-    }
+    let cancelado = false;
+    void Promise.resolve().then(() => {
+      if (cancelado) return;
+      setPeriodo(value.periodo);
+      if (value.periodo === 'personalizado') {
+        setDesde(value.desde);
+        setHasta(value.hasta);
+      }
+    });
+    return () => {
+      cancelado = true;
+    };
   }, [value]);
 
   const errorRango =

@@ -1,32 +1,22 @@
-'use client';
+﻿'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
 import { LuArrowDownRight, LuArrowUpRight, LuMinus } from 'react-icons/lu';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import IndicadorActualizacion from '@/components/IndicadorActualizacion';
-import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { obtenerResumenEstadisticas } from '@/services/estadisticas.service';
-import type {
-  ConsultaPeriodo,
-  ResumenEstadisticas,
-} from '@/types/estadisticas';
+import type { ConsultaPeriodo } from '@/types/estadisticas';
 import { formatearMoneda, formatearPorcentaje } from './formatos';
+import { useSeccionEstadisticas } from './useSeccionEstadisticas';
 
 interface ResumenEstadisticasSectionProps {
   periodo: ConsultaPeriodo;
 }
 
-function mensajeDeError(error: unknown): string {
-  return error instanceof Error
-    ? error.message
-    : 'No se pudo cargar el resumen de estadísticas.';
-}
-
 function Variacion({ valor }: { valor: number | null }) {
   if (valor === null || !Number.isFinite(valor)) {
-    return <p className="mt-2 text-xs text-zinc-500">Sin datos del período anterior</p>;
+    return <p className="mt-2 text-xs text-zinc-500">Sin datos del perÃ­odo anterior</p>;
   }
 
   const subio = valor > 0;
@@ -37,12 +27,12 @@ function Variacion({ valor }: { valor: number | null }) {
     : bajo
       ? 'text-red-700'
       : 'text-zinc-500';
-  const texto = subio ? 'Aumentó' : bajo ? 'Disminuyó' : 'Sin cambios';
+  const texto = subio ? 'AumentÃ³' : bajo ? 'DisminuyÃ³' : 'Sin cambios';
 
   return (
     <p className={`mt-2 flex items-center gap-1 text-xs ${color}`}>
       <Icono aria-hidden="true" size={14} />
-      <span>{texto} {formatearPorcentaje(Math.abs(valor))} respecto al período anterior</span>
+      <span>{texto} {formatearPorcentaje(Math.abs(valor))} respecto al perÃ­odo anterior</span>
     </p>
   );
 }
@@ -71,68 +61,32 @@ function EsqueletoResumen() {
 export function ResumenEstadisticasSection({
   periodo,
 }: ResumenEstadisticasSectionProps) {
-  const [datos, setDatos] = useState<ResumenEstadisticas | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [cargando, setCargando] = useState(true);
-  const periodoRef = useRef(periodo);
-  const secuenciaRef = useRef(0);
-  const periodoCargadoRef = useRef('');
-  periodoRef.current = periodo;
+  const {
+    datos,
+    error,
+    cargando,
+    ultimaActualizacion,
+    actualizando,
+    hayError,
+    refrescar,
+  } = useSeccionEstadisticas(
+    () => obtenerResumenEstadisticas(periodo),
+    JSON.stringify(periodo),
+  );
 
-  const cargar = useCallback(async () => {
-    const secuencia = ++secuenciaRef.current;
-    const consulta = periodoRef.current;
-    const clave = JSON.stringify(consulta);
-    setCargando(true);
-    setError(null);
-    try {
-      const resultado = await obtenerResumenEstadisticas(consulta);
-      if (secuencia !== secuenciaRef.current) return;
-      periodoCargadoRef.current = clave;
-      setDatos(resultado);
-    } catch (error) {
-      if (secuencia !== secuenciaRef.current) return;
-      setError(mensajeDeError(error));
-      throw error;
-    } finally {
-      if (secuencia === secuenciaRef.current) setCargando(false);
-    }
-  }, []);
-
-  const autoRefresh = useAutoRefresh(cargar, {
-    intervaloMs: 300000,
-    inactividadMs: 0,
-  });
   const encabezado = (
     <div className="flex items-center justify-between gap-3">
       <h2 id="estadisticas-resumen-titulo" className="text-lg font-semibold text-zinc-900">
         Resumen
       </h2>
       <IndicadorActualizacion
-        ultimaActualizacion={autoRefresh.ultimaActualizacion}
-        actualizando={autoRefresh.actualizando}
-        hayError={autoRefresh.hayError}
-        refrescar={autoRefresh.refrescar}
+        ultimaActualizacion={ultimaActualizacion}
+        actualizando={actualizando}
+        hayError={hayError}
+        refrescar={refrescar}
       />
     </div>
   );
-
-  useEffect(() => {
-    const clave = JSON.stringify(periodo);
-    const secuencia = ++secuenciaRef.current;
-    periodoCargadoRef.current = '';
-    setDatos(null);
-    setError(null);
-    void autoRefresh.refrescar().then(() => {
-      if (secuencia !== secuenciaRef.current) return;
-      if (periodoCargadoRef.current !== clave) {
-        void autoRefresh.refrescar();
-      }
-    });
-    return () => {
-      secuenciaRef.current += 1;
-    };
-  }, [periodo, autoRefresh.refrescar]);
 
   if (!datos && cargando) {
     return (
@@ -150,7 +104,7 @@ export function ResumenEstadisticasSection({
         <Card>
           <div className="space-y-3">
             <p role="alert" className="text-sm text-red-700">{error}</p>
-            <Button type="button" onClick={() => void autoRefresh.refrescar()}>
+            <Button type="button" onClick={() => void refrescar()}>
               Reintentar
             </Button>
           </div>
@@ -200,7 +154,7 @@ export function ResumenEstadisticasSection({
             type="button"
             size="sm"
             variant="outline"
-            onClick={() => void autoRefresh.refrescar()}
+            onClick={() => void refrescar()}
           >
             Reintentar
           </Button>
@@ -231,7 +185,7 @@ export function ResumenEstadisticasSection({
 
       {datos.actual.cantidadVentas === 0 && (
         <EmptyState
-          title="Sin ventas en este período"
+          title="Sin ventas en este perÃ­odo"
           description="No hay operaciones para mostrar en el resumen seleccionado."
         />
       )}

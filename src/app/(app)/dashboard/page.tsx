@@ -251,8 +251,15 @@ function VendedorDashboard() {
   }, []);
 
   useEffect(() => {
-    void cargarMisVentas();
-    void cargarUltimasVentas();
+    let cancelado = false;
+    void Promise.resolve().then(() => {
+      if (cancelado) return;
+      void cargarMisVentas();
+      void cargarUltimasVentas();
+    });
+    return () => {
+      cancelado = true;
+    };
   }, [cargarMisVentas, cargarUltimasVentas]);
 
   const columnas: TableColumn<BackendVenta>[] = [
@@ -461,11 +468,6 @@ function AdminDashboardPage() {
       animate: { opacity: 1, y: 0 },
       transition: { duration: 0.4, delay: retrasoSegundos, ease: 'easeOut' as const },
     };
-  }
-
-  function animacionHover() {
-    if (reduceMotion) return {};
-    return { whileHover: { y: -2 } };
   }
 
   function animacionPresion() {
