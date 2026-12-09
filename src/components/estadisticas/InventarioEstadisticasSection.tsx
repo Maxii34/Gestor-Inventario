@@ -305,15 +305,20 @@ export function InventarioEstadisticasSection({
                     />
                   </div>
 
-                  <Pagination
-                    simple
-                    page={listado.pagina}
-                    totalPages={listado.totalPaginas}
-                    totalItems={listado.total}
-                    onPageChange={listado.irAPagina}
-                    disabled={listado.cargando}
-                    ariaLabel={`Paginación de ${pestana.label}`}
-                  />
+                  <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+                    <p className="text-xs text-zinc-500">
+                      Página {listado.pagina} de {listado.totalPaginas} ·{' '}
+                      {listado.total.toLocaleString('es-AR')} productos
+                    </p>
+                    <Pagination
+                      page={listado.pagina}
+                      totalPages={listado.totalPaginas}
+                      onPageChange={listado.irAPagina}
+                      disabled={listado.cargando}
+                      compactOnMobile
+                      ariaLabel={`Paginación de ${pestana.label}`}
+                    />
+                  </div>
                 </>
               )}
             </div>

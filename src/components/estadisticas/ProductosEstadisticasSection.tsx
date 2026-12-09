@@ -228,15 +228,20 @@ export function ProductosEstadisticasSection({
                   caption="Productos del período"
                   emptyMessage="No hay productos para mostrar."
                 />
-                <Pagination
-                  simple
-                  page={seccion.pagina}
-                  totalPages={seccion.totalPaginas}
-                  totalItems={seccion.total}
-                  onPageChange={seccion.irAPagina}
-                  disabled={seccion.cargando}
-                  ariaLabel="Paginación de productos"
-                />
+                <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+                  <p className="text-xs text-zinc-500">
+                    Página {seccion.pagina} de {seccion.totalPaginas} ·{' '}
+                    {seccion.total.toLocaleString('es-AR')} productos
+                  </p>
+                  <Pagination
+                    page={seccion.pagina}
+                    totalPages={seccion.totalPaginas}
+                    onPageChange={seccion.irAPagina}
+                    disabled={seccion.cargando}
+                    compactOnMobile
+                    ariaLabel="Paginación de productos"
+                  />
+                </div>
               </div>
             </details>
           </>
