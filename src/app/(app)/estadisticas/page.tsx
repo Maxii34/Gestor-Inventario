@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { Card, PageHeader, SelectorPeriodo } from '@/components';
 import {
   EvolucionVentasSection,
+  InventarioEstadisticasSection,
+  ProductosEstadisticasSection,
+  ProductosSinMovimientoSection,
   ResumenEstadisticasSection,
 } from '@/components/estadisticas';
 import type { ConsultaPeriodo } from '@/types/estadisticas';
@@ -17,7 +20,7 @@ export default function EstadisticasPage() {
     <div className="space-y-6">
       <PageHeader
         title="Estadísticas"
-        description="Resumen y evolución de las ventas del negocio."
+        description="Resumen, evolución y rendimiento de las ventas del negocio."
       />
 
       <Card bodyClassName="p-4">
@@ -26,6 +29,9 @@ export default function EstadisticasPage() {
 
       <ResumenEstadisticasSection periodo={periodo} />
       <EvolucionVentasSection periodo={periodo} />
+      <ProductosEstadisticasSection periodo={periodo} />
+      <ProductosSinMovimientoSection />
+      <InventarioEstadisticasSection />
     </div>
   );
 }

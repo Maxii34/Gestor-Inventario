@@ -26,6 +26,20 @@ export function formatearPesosAbreviados(valor: number): string {
   }).format(Number.isFinite(valor) ? valor : 0);
 }
 
+export function formatearFechaHora(valor: string | null): string {
+  if (!valor) return '—';
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return valor;
+  return new Intl.DateTimeFormat('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(fecha);
+}
+
 export function formatearFechaISO(
   valor: string,
   granularidad?: GranularidadSerie,
