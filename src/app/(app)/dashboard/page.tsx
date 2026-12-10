@@ -314,11 +314,16 @@ function VendedorDashboard() {
         <section aria-label="Mis ventas de hoy">
           <Card title="Mis ventas de hoy" className="border-zinc-200/80 shadow-sm">
             {misVentasLoading ? (
-              <div className="grid grid-cols-2 gap-3" aria-label="Cargando tus ventas de hoy">
-                <div className="h-16 animate-pulse rounded-lg bg-zinc-100" />
-                <div className="h-16 animate-pulse rounded-lg bg-zinc-100" />
+              <div
+                className={`grid grid-cols-2 gap-2 sm:gap-3 ${
+                  MOSTRAR_MONTO_PROPIO ? 'sm:grid-cols-3' : ''
+                }`}
+                aria-label="Cargando tus ventas de hoy"
+              >
+                <div className="h-28 animate-pulse rounded-xl border border-zinc-200 bg-white" />
+                <div className="h-28 animate-pulse rounded-xl border border-zinc-200 bg-white" />
                 {MOSTRAR_MONTO_PROPIO && (
-                  <div className="col-span-2 h-16 animate-pulse rounded-lg bg-zinc-100 sm:col-span-1" />
+                  <div className="h-28 animate-pulse rounded-xl border border-zinc-200 bg-white" />
                 )}
               </div>
             ) : misVentasError ? (
@@ -331,30 +336,62 @@ function VendedorDashboard() {
             ) : misVentas ? (
               <>
                 <div
-                  className={`grid grid-cols-2 gap-3 ${
+                  className={`grid grid-cols-2 gap-2 sm:gap-3 ${
                     MOSTRAR_MONTO_PROPIO ? 'sm:grid-cols-3' : ''
                   }`}
                 >
-                  <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
-                    <p className="text-sm text-zinc-600">Cantidad de ventas</p>
-                    <p className="mt-1 text-2xl font-semibold tabular-nums">
-                      {misVentas.cantidadVentas.toLocaleString('es-AR')}
-                    </p>
-                  </div>
-                  <div className="rounded-lg border border-zinc-200 bg-zinc-50 p-4">
-                    <p className="text-sm text-zinc-600">Unidades vendidas</p>
-                    <p className="mt-1 text-2xl font-semibold tabular-nums">
-                      {misVentas.unidadesVendidas.toLocaleString('es-AR')}
-                    </p>
-                  </div>
-                  {MOSTRAR_MONTO_PROPIO && (
-                    <div className="col-span-2 rounded-lg border border-zinc-200 bg-zinc-50 p-4 sm:col-span-1">
-                      <p className="text-sm text-zinc-600">Monto vendido</p>
-                      <p className="mt-1 text-2xl font-semibold tabular-nums">
-                        {formatCurrency(misVentas.totalVendido)}
-                      </p>
-                    </div>
-                  )}
+                  {[
+                    {
+                      titulo: 'Cantidad de ventas',
+                      valor: misVentas.cantidadVentas.toLocaleString('es-AR'),
+                      detalle: 'Operaciones de hoy',
+                      icono: LuShoppingCart,
+                      tono: 'bg-violet-50 text-violet-700',
+                    },
+                    {
+                      titulo: 'Unidades vendidas',
+                      valor: misVentas.unidadesVendidas.toLocaleString('es-AR'),
+                      detalle: 'Ítems vendidos hoy',
+                      icono: LuPackage,
+                      tono: 'bg-sky-50 text-sky-700',
+                    },
+                    ...(MOSTRAR_MONTO_PROPIO
+                      ? [
+                          {
+                            titulo: 'Monto vendido',
+                            valor: formatCurrency(misVentas.totalVendido),
+                            detalle: 'Total facturado hoy',
+                            icono: LuCircleDollarSign,
+                            tono: 'bg-emerald-50 text-emerald-700',
+                          },
+                        ]
+                      : []),
+                  ].map((item) => {
+                    const Icono = item.icono;
+                    return (
+                      <div
+                        key={item.titulo}
+                        className="rounded-xl border border-zinc-200 bg-white p-4"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium leading-tight text-zinc-600 sm:text-sm">
+                              {item.titulo}
+                            </p>
+                            <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:mt-2 sm:text-3xl">
+                              {item.valor}
+                            </p>
+                            <p className="mt-1 text-xs text-zinc-500">{item.detalle}</p>
+                          </div>
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${item.tono}`}
+                          >
+                            <Icono aria-hidden="true" size={18} />
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
                 {misVentas.cantidadVentas === 0 && (
                   <p className="mt-4 text-sm text-zinc-500">
