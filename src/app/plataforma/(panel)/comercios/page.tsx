@@ -3,16 +3,23 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import {
+  LuActivity,
+  LuBan,
+  LuCalendarDays,
+  LuChevronRight,
   LuEllipsis,
   LuEye,
   LuCalendarClock,
   LuCreditCard,
+  LuCrown,
   LuPackage,
   LuPencil,
   LuPlus,
   LuRefreshCw,
   LuSearch,
+  LuShieldCheck,
   LuTags,
+  LuTrash2,
   LuUsers,
 } from 'react-icons/lu';
 import {
@@ -33,6 +40,7 @@ import { confirmAction, notifySuccess } from '@/lib/notifications/toast';
 import {
   cambiarPlanComercio,
   crearComercio,
+  eliminarComercio,
   extenderComercio,
   listarComercios,
   listarPagos,
@@ -85,7 +93,7 @@ const FORMULARIO_PAGO_INICIAL: RegistrarPagoInput = {
   nota: '',
 };
 
-type AccionComercio = 'suspender' | 'extender' | 'plan' | 'pago';
+type AccionComercio = 'suspender' | 'extender' | 'plan' | 'pago' | 'eliminar';
 
 interface EditarComercioForm {
   nombre: string;
@@ -173,6 +181,7 @@ export default function PlataformaDashboardPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [isActing, setIsActing] = useState(false);
   const [suspendReason, setSuspendReason] = useState('');
+  const [deleteSlug, setDeleteSlug] = useState('');
   const [extendDays, setExtendDays] = useState('10');
   const [selectedPlan, setSelectedPlan] = useState<PlanComercio>('MENSUAL');
   const [paymentForm, setPaymentForm] = useState<RegistrarPagoInput>(FORMULARIO_PAGO_INICIAL);
@@ -302,6 +311,9 @@ export default function PlataformaDashboardPage() {
     if (nextAction === 'pago') {
       setPaymentForm({ ...FORMULARIO_PAGO_INICIAL });
     }
+    if (nextAction === 'eliminar') {
+      setDeleteSlug('');
+    }
     setAction(nextAction);
     setActionError(null);
   }
@@ -311,6 +323,7 @@ export default function PlataformaDashboardPage() {
     setAction(null);
     setActionError(null);
     setPaymentForm({ ...FORMULARIO_PAGO_INICIAL });
+    setDeleteSlug('');
   }
 
   async function reloadSelected(): Promise<void> {
@@ -345,6 +358,26 @@ export default function PlataformaDashboardPage() {
         await extenderComercio(selected.id, days);
       } else if (action === 'plan') {
         await cambiarPlanComercio(selected.id, selectedPlan);
+      } else if (action === 'eliminar') {
+        const slugEsperado = detail?.slug ?? selected.slug ?? '';
+        if (!slugEsperado) {
+          setActionError('No se pudo verificar el identificador del comercio.');
+          return;
+        }
+        if (deleteSlug.trim() !== slugEsperado) {
+          setActionError('El identificador no coincide con el del comercio.');
+          return;
+        }
+        await eliminarComercio(selected.id, deleteSlug.trim());
+        notifySuccess('Comercio eliminado', `${nombreComercio} se eliminó de la plataforma.`);
+        setAction(null);
+        setDeleteSlug('');
+        setSelected(null);
+        setDetail(null);
+        setPayments([]);
+        setIsLoading(true);
+        await loadComercios();
+        return;
       } else {
         const amount = Number(paymentForm.monto);
         if (!Number.isFinite(amount) || amount <= 0) {
@@ -730,7 +763,7 @@ export default function PlataformaDashboardPage() {
         open={selected !== null}
         title={detail?.nombre ?? selected?.nombre ?? 'Detalle del comercio'}
         description={detail?.slug ? `/${detail.slug}` : selected ? `Comercio #${selected.id}` : undefined}
-        size="lg"
+        size="wide"
         onClose={() => {
           setSelected(null);
           setDetail(null);
@@ -738,9 +771,12 @@ export default function PlataformaDashboardPage() {
         }}
       >
         {isDetailLoading ? (
-          <div className="py-10 text-center text-sm text-zinc-500">Cargando detalle del comercio…</div>
+          <div className="flex flex-col items-center justify-center gap-3 py-16 text-sm text-zinc-500">
+            <LuRefreshCw aria-hidden="true" className="animate-spin" size={22} />
+            Cargando detalle del comercio…
+          </div>
         ) : (
-          <div className="space-y-4">
+          <div className="space-y-5">
             {detailError && (
               <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
                 {detailError}
@@ -748,24 +784,39 @@ export default function PlataformaDashboardPage() {
             )}
             {detail && (
               <>
-                <section aria-label="Resumen del comercio" className="grid grid-cols-2 gap-2">
-                  <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5">
-                    <p className="text-xs text-zinc-500">Estado</p>
-                    <Badge className="mt-1.5" tone={detailStatus.tone}>{detailStatus.label}</Badge>
+                <section
+                  aria-label="Resumen del comercio"
+                  className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+                >
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+                    <div className="flex items-center gap-2 text-zinc-500">
+                      <LuActivity aria-hidden="true" size={15} />
+                      <p className="text-xs font-medium">Estado</p>
+                    </div>
+                    <Badge className="mt-2" tone={detailStatus.tone}>{detailStatus.label}</Badge>
                   </div>
-                  <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5">
-                    <p className="text-xs text-zinc-500">Plan actual</p>
-                    <p className="mt-1.5 text-sm font-semibold text-zinc-900">{detail.plan || '—'}</p>
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+                    <div className="flex items-center gap-2 text-zinc-500">
+                      <LuCrown aria-hidden="true" size={15} />
+                      <p className="text-xs font-medium">Plan actual</p>
+                    </div>
+                    <p className="mt-2 text-sm font-semibold text-zinc-900">{detail.plan || '—'}</p>
                   </div>
-                  <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5">
-                    <p className="text-xs text-zinc-500">Usuarios</p>
-                    <p className="mt-1.5 text-sm font-semibold text-zinc-900">
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+                    <div className="flex items-center gap-2 text-zinc-500">
+                      <LuUsers aria-hidden="true" size={15} />
+                      <p className="text-xs font-medium">Usuarios</p>
+                    </div>
+                    <p className="mt-2 text-sm font-semibold text-zinc-900">
                       {detail.conteos?.usuarios ?? detail._count?.usuarios ?? '—'} usuarios
                     </p>
                   </div>
-                  <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5">
-                    <p className="text-xs text-zinc-500">Vencimiento</p>
-                    <p className="mt-1.5 text-sm font-semibold text-zinc-900">
+                  <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+                    <div className="flex items-center gap-2 text-zinc-500">
+                      <LuCalendarDays aria-hidden="true" size={15} />
+                      <p className="text-xs font-medium">Vencimiento</p>
+                    </div>
+                    <p className="mt-2 text-sm font-semibold text-zinc-900">
                       {estadoComercio(detail) === 'SIN_VENCIMIENTO'
                         ? 'Sin vencimiento'
                         : mostrarFecha(detail.accesoHasta ?? detail.fechaVencimiento ?? detail.venceEn)}
@@ -773,119 +824,260 @@ export default function PlataformaDashboardPage() {
                   </div>
                 </section>
 
-                <section aria-labelledby="gestion-comercio-titulo">
-                  <div className="mb-2">
+                <section
+                  aria-labelledby="gestion-comercio-titulo"
+                  className="overflow-hidden rounded-xl border border-zinc-200 bg-white"
+                >
+                  <div className="border-b border-zinc-100 px-4 py-3">
                     <h3 id="gestion-comercio-titulo" className="text-sm font-semibold text-zinc-900">
                       Gestión del comercio
                     </h3>
+                    <p className="mt-0.5 text-xs text-zinc-500">
+                      Accedé a los módulos de este comercio.
+                    </p>
                   </div>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <div className="grid grid-cols-1 divide-y divide-zinc-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                     <Link
                       href={`/plataforma/comercios/${detail.id}/usuarios`}
-                      className="group flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-2 transition-colors hover:border-indigo-200 hover:bg-indigo-50/50"
+                      className="group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-indigo-50/40"
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-indigo-700">
-                        <LuUsers aria-hidden="true" size={16} />
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+                        <LuUsers aria-hidden="true" size={18} />
                       </span>
-                      <span>
-                        <span className="block text-[13px] font-semibold text-zinc-900">Usuarios</span>
-                        <span className="block text-[11px] text-zinc-500">Roles y accesos</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-zinc-900">Usuarios</span>
+                        <span className="block text-xs text-zinc-500">Roles y accesos</span>
                       </span>
+                      <LuChevronRight
+                        aria-hidden="true"
+                        size={16}
+                        className="shrink-0 text-zinc-300 transition-transform group-hover:translate-x-0.5 group-hover:text-indigo-500"
+                      />
                     </Link>
                     <Link
                       href={`/plataforma/comercios/${detail.id}/categorias`}
-                      className="group flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-2 transition-colors hover:border-indigo-200 hover:bg-indigo-50/50"
+                      className="group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-violet-50/40"
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-violet-50 text-violet-700">
-                        <LuTags aria-hidden="true" size={16} />
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-700">
+                        <LuTags aria-hidden="true" size={18} />
                       </span>
-                      <span>
-                        <span className="block text-[13px] font-semibold text-zinc-900">Categorías</span>
-                        <span className="block text-[11px] text-zinc-500">Carga masiva</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-zinc-900">Categorías</span>
+                        <span className="block text-xs text-zinc-500">Carga masiva</span>
                       </span>
+                      <LuChevronRight
+                        aria-hidden="true"
+                        size={16}
+                        className="shrink-0 text-zinc-300 transition-transform group-hover:translate-x-0.5 group-hover:text-violet-500"
+                      />
                     </Link>
                     <Link
                       href={`/plataforma/comercios/${detail.id}/productos`}
-                      className="group flex items-center gap-2.5 rounded-lg border border-zinc-200 bg-white px-2.5 py-2 transition-colors hover:border-indigo-200 hover:bg-indigo-50/50"
+                      className="group flex items-center gap-3 px-4 py-4 transition-colors hover:bg-sky-50/40"
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-sky-50 text-sky-700">
-                        <LuPackage aria-hidden="true" size={16} />
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
+                        <LuPackage aria-hidden="true" size={18} />
                       </span>
-                      <span>
-                        <span className="block text-[13px] font-semibold text-zinc-900">Productos</span>
-                        <span className="block text-[11px] text-zinc-500">Carga masiva</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-zinc-900">Productos</span>
+                        <span className="block text-xs text-zinc-500">Carga masiva</span>
                       </span>
+                      <LuChevronRight
+                        aria-hidden="true"
+                        size={16}
+                        className="shrink-0 text-zinc-300 transition-transform group-hover:translate-x-0.5 group-hover:text-sky-500"
+                      />
                     </Link>
                   </div>
                 </section>
 
-                <section aria-labelledby="acciones-comercio-titulo" className="rounded-lg border border-zinc-200 bg-zinc-50/70 p-3">
-                  <div className="mb-2">
-                    <h3 id="acciones-comercio-titulo" className="text-sm font-semibold text-zinc-900">
-                      Suscripción y pagos
-                    </h3>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button type="button" size="sm" variant="outline" onClick={() => openAction('extender')}>
-                      <LuCalendarClock aria-hidden="true" size={14} />
-                      Extender
-                    </Button>
-                    <Button type="button" size="sm" variant="outline" onClick={() => openAction('plan')}>
-                      <LuRefreshCw aria-hidden="true" size={14} />
-                      Cambiar plan
-                    </Button>
-                    <Button type="button" size="sm" variant="outline" onClick={() => openAction('pago')}>
-                      <LuCreditCard aria-hidden="true" size={14} />
-                      Registrar pago
-                    </Button>
-                    {estadoComercio(detail) === 'SUSPENDIDO' ? (
-                      <Button type="button" size="sm" onClick={() => void reactivateSelected()} disabled={isActing}>
-                        {isActing ? 'Procesando…' : 'Reactivar acceso'}
-                      </Button>
-                    ) : (
-                      <Button type="button" size="sm" variant="danger" onClick={() => openAction('suspender')}>
-                        Suspender
-                      </Button>
-                    )}
-                  </div>
-                </section>
-
-                <section aria-labelledby="pagos-recientes-titulo">
-                  <div className="mb-3">
-                    <h3 id="pagos-recientes-titulo" className="text-sm font-semibold text-zinc-900">
-                      Pagos recientes
-                    </h3>
-                    <p className="mt-1 text-xs text-zinc-500">Últimos movimientos registrados para el comercio.</p>
-                  </div>
-                  {payments.length ? (
-                    <div className="overflow-x-auto rounded-lg border border-zinc-200">
-                      <table className="w-full min-w-130 text-left text-sm">
-                        <thead className="bg-zinc-50 text-zinc-500">
-                          <tr>
-                            <th className="px-3 py-2 font-semibold">Fecha</th>
-                            <th className="px-3 py-2 font-semibold">Plan</th>
-                            <th className="px-3 py-2 font-semibold">Método</th>
-                            <th className="px-3 py-2 text-right font-semibold">Monto</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-zinc-100">
-                          {payments.map((payment) => (
-                            <tr key={payment.id}>
-                              <td className="px-3 py-2.5">{mostrarFecha(payment.fecha ?? payment.fechaCreacion ?? payment.createdAt)}</td>
-                              <td className="px-3 py-2.5">{payment.plan || '—'}</td>
-                              <td className="px-3 py-2.5">{payment.metodo || '—'}</td>
-                              <td className="px-3 py-2.5 text-right font-semibold tabular-nums">{mostrarMoneda(payment.monto)}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+                  <section
+                    aria-labelledby="acciones-comercio-titulo"
+                    className="overflow-hidden rounded-xl border border-zinc-200 bg-white"
+                  >
+                    <div className="border-b border-zinc-100 px-4 py-3">
+                      <h3 id="acciones-comercio-titulo" className="text-sm font-semibold text-zinc-900">
+                        Suscripción
+                      </h3>
+                      <p className="mt-0.5 text-xs text-zinc-500">
+                        Gestioná el acceso y la facturación.
+                      </p>
                     </div>
-                  ) : (
-                    <p className="rounded-lg border border-dashed border-zinc-200 px-4 py-5 text-center text-xs text-zinc-500">
-                      No hay pagos registrados.
-                    </p>
-                  )}
-                </section>
+                    <ul className="divide-y divide-zinc-100">
+                      <li className="flex flex-col gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-start gap-3">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+                            <LuCalendarClock aria-hidden="true" size={16} />
+                          </span>
+                          <div>
+                            <p className="text-sm font-medium text-zinc-900">Extender suscripción</p>
+                            <p className="text-xs text-zinc-500">Sumá días o meses de acceso.</p>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="shrink-0 self-start sm:self-auto"
+                          onClick={() => openAction('extender')}
+                        >
+                          Extender
+                        </Button>
+                      </li>
+                      <li className="flex flex-col gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-start gap-3">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-700">
+                            <LuRefreshCw aria-hidden="true" size={16} />
+                          </span>
+                          <div>
+                            <p className="text-sm font-medium text-zinc-900">Cambiar plan</p>
+                            <p className="text-xs text-zinc-500">Actualizá el plan contratado.</p>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="shrink-0 self-start sm:self-auto"
+                          onClick={() => openAction('plan')}
+                        >
+                          Cambiar plan
+                        </Button>
+                      </li>
+                      <li className="flex flex-col gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-start gap-3">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-sky-700">
+                            <LuCreditCard aria-hidden="true" size={16} />
+                          </span>
+                          <div>
+                            <p className="text-sm font-medium text-zinc-900">Registrar pago</p>
+                            <p className="text-xs text-zinc-500">Cargá un pago manualmente.</p>
+                          </div>
+                        </div>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="shrink-0 self-start sm:self-auto"
+                          onClick={() => openAction('pago')}
+                        >
+                          Registrar pago
+                        </Button>
+                      </li>
+                      {estadoComercio(detail) === 'SUSPENDIDO' ? (
+                        <li className="flex flex-col gap-2.5 bg-emerald-50/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex items-start gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
+                              <LuShieldCheck aria-hidden="true" size={16} />
+                            </span>
+                            <div>
+                              <p className="text-sm font-medium text-zinc-900">Reactivar acceso</p>
+                              <p className="text-xs text-zinc-500">Devolv&eacute; el acceso al comercio.</p>
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="shrink-0 self-start sm:self-auto"
+                            onClick={() => void reactivateSelected()}
+                            disabled={isActing}
+                          >
+                            {isActing ? 'Procesando…' : 'Reactivar'}
+                          </Button>
+                        </li>
+                      ) : (
+                        <li className="flex flex-col gap-2.5 bg-red-50/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex items-start gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-700">
+                              <LuBan aria-hidden="true" size={16} />
+                            </span>
+                            <div>
+                              <p className="text-sm font-medium text-zinc-900">Suspender acceso</p>
+                              <p className="text-xs text-zinc-500">Bloque&aacute; temporalmente el acceso.</p>
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="danger"
+                            className="shrink-0 self-start sm:self-auto"
+                            onClick={() => openAction('suspender')}
+                          >
+                            Suspender
+                          </Button>
+                        </li>
+                      )}
+                      {estadoComercio(detail) === 'SUSPENDIDO' && (
+                        <li className="flex flex-col gap-2.5 bg-red-50/60 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex items-start gap-3">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-700">
+                              <LuTrash2 aria-hidden="true" size={16} />
+                            </span>
+                            <div>
+                              <p className="text-sm font-medium text-zinc-900">Eliminar comercio</p>
+                              <p className="text-xs text-zinc-500">Disponible solo con el comercio suspendido.</p>
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="danger"
+                            className="shrink-0 self-start sm:self-auto"
+                            onClick={() => openAction('eliminar')}
+                          >
+                            Eliminar
+                          </Button>
+                        </li>
+                      )}
+                    </ul>
+                  </section>
+
+                  <section
+                    aria-labelledby="pagos-recientes-titulo"
+                    className="overflow-hidden rounded-xl border border-zinc-200 bg-white"
+                  >
+                    <div className="border-b border-zinc-100 px-4 py-3">
+                      <h3 id="pagos-recientes-titulo" className="text-sm font-semibold text-zinc-900">
+                        Pagos recientes
+                      </h3>
+                      <p className="mt-0.5 text-xs text-zinc-500">
+                        Últimos movimientos registrados para el comercio.
+                      </p>
+                    </div>
+                    <div className="p-4">
+                      {payments.length ? (
+                        <div className="overflow-x-auto rounded-lg border border-zinc-200">
+                          <table className="w-full min-w-80 text-left text-sm">
+                            <thead className="bg-zinc-50 text-zinc-500">
+                              <tr>
+                                <th className="px-3 py-2.5 font-semibold">Fecha</th>
+                                <th className="px-3 py-2.5 font-semibold">Plan</th>
+                                <th className="px-3 py-2.5 font-semibold">Método</th>
+                                <th className="px-3 py-2.5 text-right font-semibold">Monto</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-zinc-100">
+                              {payments.map((payment) => (
+                                <tr key={payment.id} className="transition-colors hover:bg-zinc-50">
+                                  <td className="whitespace-nowrap px-3 py-2.5">{mostrarFecha(payment.fecha ?? payment.fechaCreacion ?? payment.createdAt)}</td>
+                                  <td className="px-3 py-2.5">{payment.plan || '—'}</td>
+                                  <td className="px-3 py-2.5">{payment.metodo || '—'}</td>
+                                  <td className="whitespace-nowrap px-3 py-2.5 text-right font-semibold tabular-nums">{mostrarMoneda(payment.monto)}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-zinc-200 px-4 py-10 text-center">
+                          <LuCreditCard aria-hidden="true" className="text-zinc-300" size={24} />
+                          <p className="mt-2 text-xs text-zinc-500">No hay pagos registrados.</p>
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                </div>
               </>
             )}
           </div>
@@ -901,7 +1093,9 @@ export default function PlataformaDashboardPage() {
               ? 'Extender suscripción'
               : action === 'plan'
                 ? 'Cambiar plan'
-                : 'Registrar pago'
+                : action === 'eliminar'
+                  ? 'Eliminar comercio'
+                  : 'Registrar pago'
         }
         description={selected ? `Comercio: ${selected.nombre}` : undefined}
         onClose={() => {
@@ -912,8 +1106,8 @@ export default function PlataformaDashboardPage() {
             <Button type="button" variant="outline" disabled={isActing} onClick={closeAction}>
               Cancelar
             </Button>
-            <Button type="submit" form="accion-comercio" variant={action === 'suspender' ? 'danger' : 'primary'} disabled={isActing}>
-              {isActing ? 'Procesando…' : action === 'suspender' ? 'Suspender comercio' : 'Confirmar'}
+            <Button type="submit" form="accion-comercio" variant={action === 'suspender' || action === 'eliminar' ? 'danger' : 'primary'} disabled={isActing}>
+              {isActing ? 'Procesando…' : action === 'suspender' ? 'Suspender comercio' : action === 'eliminar' ? 'Eliminar definitivamente' : 'Confirmar'}
             </Button>
           </>
         }
@@ -927,6 +1121,21 @@ export default function PlataformaDashboardPage() {
               onChange={(event) => setSuspendReason(event.target.value)}
               placeholder="Describí el motivo"
             />
+          )}
+          {action === 'eliminar' && (
+            <div className="space-y-3">
+              <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-xs leading-5 text-red-800">
+                Esta acción es irreversible. Para confirmar, escribí el identificador (slug) del comercio:{' '}
+                <strong>{detail?.slug ?? selected?.slug ?? '—'}</strong>
+              </div>
+              <Input
+                label="Identificador (slug)"
+                required
+                value={deleteSlug}
+                onChange={(event) => setDeleteSlug(event.target.value)}
+                placeholder={detail?.slug ?? selected?.slug ?? 'slug-del-comercio'}
+              />
+            </div>
           )}
           {action === 'extender' && (
             <Input

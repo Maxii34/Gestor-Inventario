@@ -13,6 +13,7 @@ import {
   LuFolder,
   LuPackage,
   LuPlus,
+  LuReceipt,
   LuShoppingCart,
   LuTriangleAlert,
   LuUsers,
@@ -27,17 +28,24 @@ import {
   type TableColumn,
 } from '@/components';
 import IndicadorActualizacion from '@/components/IndicadorActualizacion';
+import { formatearPorcentaje } from '@/components/estadisticas/formatos';
 import { useRecaudacion } from '@/components/estadisticas';
 import { useAuth } from '@/context/AuthContext';
 import { useSuscripcion } from '@/context/SuscripcionContext';
 import { useAutoRefresh } from '@/hooks/useAutoRefresh';
 import { ApiError } from '@/lib/api/client';
-import { mismoContenido } from '@/lib/comparar';
-import { MODULO_CLIENTES } from '@/lib/config';
+import { MODULO_CLIENTES, MOSTRAR_MONTO_PROPIO } from '@/lib/config';
 import { getDatosDashboard } from '@/services/dashboard.service';
+import {
+  obtenerEstadisticasInventario,
+  obtenerMisVentas,
+  obtenerResumenEstadisticas,
+  type MisVentas,
+} from '@/services/estadisticas.service';
+import { listarVentas, type BackendVenta } from '@/services/ventas.service';
+import type { InventarioEstadisticas, ResumenEstadisticas } from '@/types/estadisticas';
 import type {
   DatosDashboard,
-  EstadoStockBajo,
   EstadoVentaReciente,
   VentaReciente,
 } from '@/types/dashboard';
@@ -54,16 +62,6 @@ const VENTA_BADGE_BORDE: Record<EstadoVentaReciente, string> = {
   Pendiente: 'border-yellow-200',
   Cancelada: 'border-red-200',
   Rechazada: 'border-red-200',
-};
-
-const STOCK_TONO: Record<EstadoStockBajo, 'danger' | 'warning'> = {
-  Crítico: 'danger',
-  Bajo: 'warning',
-};
-
-const STOCK_BADGE_BORDE: Record<EstadoStockBajo, string> = {
-  Crítico: 'border-red-200',
-  Bajo: 'border-yellow-200',
 };
 
 const VENTAS_COLUMNAS: TableColumn<VentaReciente>[] = [
@@ -153,8 +151,8 @@ function DashboardSkeleton() {
   return (
     <div className="flex flex-col gap-6" aria-hidden="true">
       <div className="h-52 animate-pulse rounded-2xl bg-zinc-200 motion-reduce:animate-none" />
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-        {[0, 1, 2].map((item) => (
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-3 xl:grid-cols-4">
+        {[0, 1, 2, 3].map((item) => (
           <div
             key={item}
             className="h-24 animate-pulse rounded-xl border border-zinc-200 bg-white motion-reduce:animate-none sm:h-28"
@@ -193,7 +191,249 @@ function formatRevenuePeriod(date: string): string {
   return new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric' }).format(parsedDate);
 }
 
-export default function DashboardPage() {
+function formatVentaDate(date: string): string {
+  const parsedDate = new Date(date);
+  if (Number.isNaN(parsedDate.getTime())) return date;
+  return new Intl.DateTimeFormat('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(parsedDate);
+}
+
+function VendedorDashboard() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const { soloLectura, motivoSoloLectura } = useSuscripcion();
+  const [misVentas, setMisVentas] = useState<MisVentas | null>(null);
+  const [misVentasLoading, setMisVentasLoading] = useState(true);
+  const [misVentasError, setMisVentasError] = useState<string | null>(null);
+  const [ventas, setVentas] = useState<BackendVenta[]>([]);
+  const [ventasLoading, setVentasLoading] = useState(true);
+  const [ventasError, setVentasError] = useState<string | null>(null);
+
+  const cargarMisVentas = useCallback(async (): Promise<void> => {
+    setMisVentasLoading(true);
+    setMisVentasError(null);
+    try {
+      setMisVentas(await obtenerMisVentas('hoy'));
+    } catch (error) {
+      setMisVentas(null);
+      setMisVentasError(
+        error instanceof ApiError
+          ? error.message
+          : 'No pudimos cargar tus ventas de hoy. Inténtalo nuevamente.',
+      );
+    } finally {
+      setMisVentasLoading(false);
+    }
+  }, []);
+
+  const cargarUltimasVentas = useCallback(async (): Promise<void> => {
+    setVentasLoading(true);
+    setVentasError(null);
+    try {
+      const resultado = await listarVentas({ page: 1, limit: 5 });
+      setVentas(resultado.ventas);
+    } catch (error) {
+      setVentas([]);
+      setVentasError(
+        error instanceof ApiError
+          ? error.message
+          : 'No pudimos cargar tus últimas ventas. Inténtalo nuevamente.',
+      );
+    } finally {
+      setVentasLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let cancelado = false;
+    void Promise.resolve().then(() => {
+      if (cancelado) return;
+      void cargarMisVentas();
+      void cargarUltimasVentas();
+    });
+    return () => {
+      cancelado = true;
+    };
+  }, [cargarMisVentas, cargarUltimasVentas]);
+
+  const columnas: TableColumn<BackendVenta>[] = [
+    {
+      key: 'venta',
+      header: 'Venta',
+      render: (venta) => <span className="font-semibold">#{venta.id}</span>,
+    },
+    {
+      key: 'fecha',
+      header: 'Fecha',
+      render: (venta) => formatVentaDate(venta.fecha),
+    },
+    {
+      key: 'unidades',
+      header: 'Unidades',
+      align: 'center',
+      render: (venta) =>
+        venta.detalles?.reduce((total, detalle) => total + detalle.cantidad, 0) ?? 0,
+    },
+    ...(MOSTRAR_MONTO_PROPIO
+      ? [
+          {
+            key: 'total',
+            header: 'Total',
+            align: 'right' as const,
+            render: (venta: BackendVenta) => formatCurrency(venta.total),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <>
+      <PageHeader
+        title={`Hola, ${user?.nombre.trim().split(/\s+/)[0] || 'bienvenido'}`}
+        description={formatDashboardDate(new Date())}
+        actions={
+          <Button
+            type="button"
+            onClick={() => router.push('/ventas/nueva')}
+            disabled={soloLectura}
+            title={soloLectura ? motivoSoloLectura : undefined}
+          >
+            <LuBanknote aria-hidden="true" size={16} />
+            Nueva venta
+          </Button>
+        }
+      />
+
+      <div className="space-y-6">
+        <section aria-label="Mis ventas de hoy">
+          <Card title="Mis ventas de hoy" className="border-zinc-200/80 shadow-sm">
+            {misVentasLoading ? (
+              <div
+                className={`grid grid-cols-2 gap-2 sm:gap-3 ${
+                  MOSTRAR_MONTO_PROPIO ? 'sm:grid-cols-3' : ''
+                }`}
+                aria-label="Cargando tus ventas de hoy"
+              >
+                <div className="h-28 animate-pulse rounded-xl border border-zinc-200 bg-white" />
+                <div className="h-28 animate-pulse rounded-xl border border-zinc-200 bg-white" />
+                {MOSTRAR_MONTO_PROPIO && (
+                  <div className="h-28 animate-pulse rounded-xl border border-zinc-200 bg-white" />
+                )}
+              </div>
+            ) : misVentasError ? (
+              <div>
+                <p role="alert" className="text-sm text-red-700">{misVentasError}</p>
+                <Button type="button" className="mt-3" onClick={() => void cargarMisVentas()}>
+                  Reintentar
+                </Button>
+              </div>
+            ) : misVentas ? (
+              <>
+                <div
+                  className={`grid grid-cols-2 gap-2 sm:gap-3 ${
+                    MOSTRAR_MONTO_PROPIO ? 'sm:grid-cols-3' : ''
+                  }`}
+                >
+                  {[
+                    {
+                      titulo: 'Cantidad de ventas',
+                      valor: misVentas.cantidadVentas.toLocaleString('es-AR'),
+                      detalle: 'Operaciones de hoy',
+                      icono: LuShoppingCart,
+                      tono: 'bg-violet-50 text-violet-700',
+                    },
+                    {
+                      titulo: 'Unidades vendidas',
+                      valor: misVentas.unidadesVendidas.toLocaleString('es-AR'),
+                      detalle: 'Ítems vendidos hoy',
+                      icono: LuPackage,
+                      tono: 'bg-sky-50 text-sky-700',
+                    },
+                    ...(MOSTRAR_MONTO_PROPIO
+                      ? [
+                          {
+                            titulo: 'Monto vendido',
+                            valor: formatCurrency(misVentas.totalVendido),
+                            detalle: 'Total facturado hoy',
+                            icono: LuCircleDollarSign,
+                            tono: 'bg-emerald-50 text-emerald-700',
+                          },
+                        ]
+                      : []),
+                  ].map((item) => {
+                    const Icono = item.icono;
+                    return (
+                      <div
+                        key={item.titulo}
+                        className="rounded-xl border border-zinc-200 bg-white p-4"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-medium leading-tight text-zinc-600 sm:text-sm">
+                              {item.titulo}
+                            </p>
+                            <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:mt-2 sm:text-3xl">
+                              {item.valor}
+                            </p>
+                            <p className="mt-1 text-xs text-zinc-500">{item.detalle}</p>
+                          </div>
+                          <span
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${item.tono}`}
+                          >
+                            <Icono aria-hidden="true" size={18} />
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                {misVentas.cantidadVentas === 0 && (
+                  <p className="mt-4 text-sm text-zinc-500">
+                    Todavía no registraste ventas hoy.
+                  </p>
+                )}
+              </>
+            ) : null}
+          </Card>
+        </section>
+
+        <section aria-label="Mis últimas ventas">
+          <Card title="Mis últimas 5 ventas" className="border-zinc-200/80 shadow-sm">
+            {ventasLoading ? (
+              <div className="flex flex-col gap-2" aria-label="Cargando tus últimas ventas">
+                {[0, 1, 2].map((item) => (
+                  <div key={item} className="h-12 animate-pulse rounded-lg bg-zinc-100" />
+                ))}
+              </div>
+            ) : ventasError ? (
+              <div>
+                <p role="alert" className="text-sm text-red-700">{ventasError}</p>
+                <Button type="button" className="mt-3" onClick={() => void cargarUltimasVentas()}>
+                  Reintentar
+                </Button>
+              </div>
+            ) : (
+              <Table
+                columns={columnas}
+                data={ventas}
+                getRowKey={(venta) => venta.id}
+                emptyMessage="Todavía no registraste ventas."
+              />
+            )}
+          </Card>
+        </section>
+      </div>
+    </>
+  );
+}
+
+function AdminDashboardPage() {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
   const { user } = useAuth();
@@ -201,6 +441,8 @@ export default function DashboardPage() {
   const recaudacion = useRecaudacion();
   const { refrescar: refrescarRecaudacion } = recaudacion;
   const [datos, setDatos] = useState<DatosDashboard | null>(null);
+  const [resumenHoy, setResumenHoy] = useState<ResumenEstadisticas | null>(null);
+  const [inventario, setInventario] = useState<InventarioEstadisticas | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -212,10 +454,14 @@ export default function DashboardPage() {
         setError(null);
       }
       try {
-        const resultado = await getDatosDashboard();
-        setDatos((anterior) =>
-          mismoContenido(anterior, resultado) ? anterior : resultado,
-        );
+        const [dashboard, resumen, stock] = await Promise.all([
+          getDatosDashboard(),
+          obtenerResumenEstadisticas({ periodo: 'hoy' }),
+          obtenerEstadisticasInventario(),
+        ]);
+        setDatos(dashboard);
+        setResumenHoy(resumen);
+        setInventario(stock);
         setError(null);
       } catch (err) {
         if (silencioso) throw err;
@@ -259,11 +505,6 @@ export default function DashboardPage() {
       animate: { opacity: 1, y: 0 },
       transition: { duration: 0.4, delay: retrasoSegundos, ease: 'easeOut' as const },
     };
-  }
-
-  function animacionHover() {
-    if (reduceMotion) return {};
-    return { whileHover: { y: -2 } };
   }
 
   function animacionPresion() {
@@ -383,67 +624,130 @@ export default function DashboardPage() {
             </motion.div>
           </section>
 
-          <section
-            aria-label="Indicadores del negocio"
-            className={`grid grid-cols-2 gap-2 sm:grid-cols-2 sm:gap-3 ${
-              MODULO_CLIENTES ? 'xl:grid-cols-3' : 'xl:grid-cols-2'
-            }`}
-          >
-            {[
-              {
-                titulo: 'Ventas registradas',
-                valor: datos.resumen.totalVentas,
-                detalle: 'en todo el período',
-                ayuda: 'Cantidad total de ventas registradas, sin importar su estado.',
-                icono: LuShoppingCart,
-                tono: 'bg-sky-50 text-sky-700',
-              },
-              {
-                titulo: 'Productos',
-                valor: datos.resumen.totalProductos,
-                detalle: `${datos.resumen.productosActivos} activos`,
-                ayuda: 'Total de productos del catálogo. Activos indica cuántos están marcados como activos.',
-                icono: LuPackage,
-                tono: 'bg-violet-50 text-violet-700',
-              },
-              ...(MODULO_CLIENTES
-                ? [{
-                    titulo: 'Clientes',
-                    valor: datos.resumen.totalClientes,
-                    detalle: 'en tu cartera',
-                    ayuda: 'Cantidad total de clientes registrados.',
-                    icono: LuUsers,
+          <section aria-label="Resumen de hoy" className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-semibold text-zinc-900">Hoy</h2>
+                <p className="text-sm text-zinc-500">Actividad de ventas del día.</p>
+              </div>
+              <Link
+                href="/estadisticas"
+                className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 hover:text-indigo-900 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700"
+              >
+                Ver estadísticas completas
+                <LuArrowUpRight aria-hidden="true" size={15} />
+              </Link>
+            </div>
+
+            {isLoading && !resumenHoy ? (
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4" aria-hidden="true">
+                {[0, 1, 2, 3].map((item) => (
+                  <div
+                    key={item}
+                    className="h-28 animate-pulse rounded-xl border border-zinc-200 bg-white"
+                  />
+                ))}
+              </div>
+            ) : resumenHoy ? (
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4">
+                {[
+                  {
+                    titulo: 'Ventas',
+                    valor: formatCurrency(resumenHoy.actual.ventas),
+                    detalle: 'Facturado hoy',
+                    ayuda: 'Total vendido durante el día de hoy.',
+                    icono: LuCircleDollarSign,
+                    tono: 'bg-emerald-50 text-emerald-700',
+                  },
+                  {
+                    titulo: 'Ganancia',
+                    valor: formatCurrency(resumenHoy.actual.ganancia),
+                    detalle: `Margen ${formatearPorcentaje(resumenHoy.actual.margenPorcentaje)}`,
+                    ayuda: 'Ganancia estimada del día según el costo registrado.',
+                    icono: LuBanknote,
+                    tono: 'bg-sky-50 text-sky-700',
+                  },
+                  {
+                    titulo: 'Cantidad de ventas',
+                    valor: resumenHoy.actual.cantidadVentas.toLocaleString('es-AR'),
+                    detalle: 'Operaciones de hoy',
+                    ayuda: 'Cantidad de ventas registradas durante el día.',
+                    icono: LuShoppingCart,
+                    tono: 'bg-violet-50 text-violet-700',
+                  },
+                  {
+                    titulo: 'Ticket promedio',
+                    valor: formatCurrency(resumenHoy.actual.ticketPromedio),
+                    detalle: 'Promedio por venta',
+                    ayuda: 'Importe promedio por venta del día.',
+                    icono: LuReceipt,
                     tono: 'bg-amber-50 text-amber-700',
-                  }]
-                : []),
-            ].map((item, index) => {
-              const Icon = item.icono;
-              return (
-                <motion.div
-                  key={item.titulo}
-                  {...animacionEntrada(0.05 + index * 0.05)}
-                  {...animacionHover()}
-                >
-                  <Card className="h-full border-zinc-200/80 shadow-sm">
-                    <div className="flex items-center justify-between gap-2 sm:gap-4">
-                      <div>
-                        <div className="flex items-center gap-1">
-                          <p className="text-xs font-medium leading-tight text-zinc-600 sm:text-sm">{item.titulo}</p>
-                          <HelpTooltip text={item.ayuda} />
+                  },
+                ].map((item) => {
+                  const Icon = item.icono;
+                  return (
+                    <Card key={item.titulo} className="h-full border-zinc-200/80 shadow-sm">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1">
+                            <p className="text-xs font-medium leading-tight text-zinc-600 sm:text-sm">
+                              {item.titulo}
+                            </p>
+                            <HelpTooltip text={item.ayuda} />
+                          </div>
+                          <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:mt-2 sm:text-3xl">
+                            {item.valor}
+                          </p>
+                          <p className="mt-1 text-xs text-zinc-500">{item.detalle}</p>
                         </div>
-                        <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:mt-2 sm:text-3xl">
-                          {new Intl.NumberFormat('es-AR').format(item.valor)}
-                        </p>
-                        <p className="mt-1 text-xs text-zinc-500">{item.detalle}</p>
+                        <span
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${item.tono}`}
+                        >
+                          <Icon aria-hidden="true" size={18} />
+                        </span>
                       </div>
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl sm:h-11 sm:w-11 ${item.tono}`}>
-                        <Icon aria-hidden="true" size={18} />
-                      </span>
-                    </div>
-                  </Card>
-                </motion.div>
-              );
-            })}
+                    </Card>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {inventario && (
+              <Card
+                className={`border ${
+                  inventario.sinStock > 0 || inventario.bajos > 0
+                    ? 'border-amber-200/80'
+                    : 'border-emerald-200/80'
+                }`}
+                bodyClassName="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex items-start gap-3">
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                      inventario.sinStock > 0 || inventario.bajos > 0
+                        ? 'bg-amber-50 text-amber-700'
+                        : 'bg-emerald-50 text-emerald-700'
+                    }`}
+                  >
+                    <LuPackage aria-hidden="true" size={18} />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold text-zinc-900">Estado del inventario</p>
+                    <p className="text-sm text-zinc-600">
+                      {inventario.sinStock.toLocaleString('es-AR')} sin stock y{' '}
+                      {inventario.bajos.toLocaleString('es-AR')} con stock bajo.
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  href="/productos"
+                  className="inline-flex w-fit items-center gap-1 text-sm font-semibold text-zinc-700 hover:text-zinc-950 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+                >
+                  Ir a Productos
+                  <LuArrowUpRight aria-hidden="true" size={14} />
+                </Link>
+              </Card>
+            )}
           </section>
 
           <section aria-label="Ventas recientes">
@@ -472,181 +776,14 @@ export default function DashboardPage() {
             </motion.div>
           </section>
 
-          <section
-            aria-label="Inventario y accesos rápidos"
-            className="grid grid-cols-1 gap-4 xl:grid-cols-[1.5fr_1fr]"
-          >
-            <motion.div {...animacionEntrada(0.2)} className="min-w-0">
-              <Card
-                title="Atención de inventario"
-                subtitle={
-                  datos.resumen.stockBajo > 0
-                    ? 'Productos que alcanzaron el nivel mínimo o están por debajo.'
-                    : 'El inventario está al día, no hay productos bajo el mínimo.'
-                }
-                actions={
-                  <>
-                    <HelpTooltip text="Cantidad total de productos cuyo stock está en el mínimo configurado o por debajo." />
-                    <Badge
-                      tone={datos.resumen.stockBajo > 0 ? 'warning' : 'success'}
-                      className="border border-current/10 tabular-nums"
-                    >
-                      {datos.resumen.stockBajo} {datos.resumen.stockBajo === 1 ? 'producto' : 'productos'}
-                    </Badge>
-                  </>
-                }
-                className={`h-full shadow-sm ${
-                  datos.resumen.stockBajo > 0
-                    ? 'border-amber-200/80'
-                    : 'border-zinc-200/80'
-                }`}
-                bodyClassName="pt-2.5"
-              >
-                {datos.stockBajo.length > 0 ? (
-                  <>
-                    <div className="mb-2 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
-                      <LuTriangleAlert aria-hidden="true" size={16} className="mt-0.5 shrink-0" />
-                      <p>
-                        Hay productos que podrían impedir completar una venta. Revisá las cantidades antes de reponer.
-                      </p>
-                    </div>
-                    <ul
-                      aria-label="Productos con stock bajo"
-                      className="grid max-h-64 grid-cols-1 gap-2.5 overflow-y-auto overscroll-contain pr-1 sm:max-h-48 sm:grid-cols-2"
-                    >
-                      {datos.stockBajo.map((producto) => {
-                        const sinStock = producto.stockActual === 0;
-                        const porcentaje = producto.stockMinimo > 0
-                          ? Math.min(
-                              100,
-                              Math.max(
-                                0,
-                                Math.round((producto.stockActual / producto.stockMinimo) * 100),
-                              ),
-                            )
-                          : 0;
-
-                        return (
-                          <li key={producto.id} className="min-w-0">
-                            <Link
-                              href={`/movimientos?reponer=1&productoId=${encodeURIComponent(producto.id)}`}
-                              aria-label={`Cargar stock de ${producto.producto}`}
-                              className={`group relative flex h-full flex-col overflow-hidden rounded-xl border bg-white p-3 shadow-[0_1px_2px_rgba(15,23,42,0.05),0_6px_16px_-12px_rgba(15,23,42,0.28)] transition-[border-color,box-shadow] duration-150 hover:shadow-[0_2px_4px_rgba(15,23,42,0.06),0_10px_22px_-14px_rgba(15,23,42,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 ${
-                                sinStock
-                                  ? 'border-red-200/80 focus-visible:outline-red-500'
-                                  : 'border-amber-200/80 focus-visible:outline-amber-500'
-                              }`}
-                            >
-                              <div className="flex items-start gap-2.5">
-                                <span
-                                  className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                                    sinStock
-                                      ? 'bg-red-50 text-red-600 ring-1 ring-red-100'
-                                      : 'bg-amber-50 text-amber-600 ring-1 ring-amber-100'
-                                  }`}
-                                >
-                                  {sinStock ? (
-                                    <LuTriangleAlert aria-hidden="true" size={15} />
-                                  ) : (
-                                    <LuPackage aria-hidden="true" size={15} />
-                                  )}
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                  <p
-                                    className="truncate text-sm font-semibold leading-5 text-zinc-900"
-                                    title={producto.producto}
-                                  >
-                                    {producto.producto}
-                                  </p>
-                                  <p className="truncate text-xs leading-4 text-zinc-500">
-                                    {producto.categoria}
-                                  </p>
-                                </div>
-                                <Badge
-                                  tone={STOCK_TONO[producto.estado]}
-                                  className={`shrink-0 border ${STOCK_BADGE_BORDE[producto.estado]}`}
-                                >
-                                  {producto.estado}
-                                </Badge>
-                              </div>
-
-                              <div className="mt-3">
-                                <div className="flex items-end justify-between gap-2">
-                                  <p className="flex items-baseline gap-1.5">
-                                    <span
-                                      className={`text-xl font-semibold leading-none tabular-nums ${
-                                        sinStock ? 'text-red-700' : 'text-amber-700'
-                                      }`}
-                                    >
-                                      {producto.stockActual}
-                                    </span>
-                                    <span className="text-[11px] font-medium text-zinc-500">
-                                      {producto.stockActual === 1 ? 'unidad' : 'unidades'}
-                                    </span>
-                                  </p>
-                                  <span className="text-[11px] font-medium text-zinc-400">
-                                    Mínimo {producto.stockMinimo}
-                                  </span>
-                                </div>
-                                <div className="mt-1.5 flex items-center gap-2">
-                                  <div
-                                    className={`h-1.5 min-w-0 flex-1 overflow-hidden rounded-full ${
-                                      sinStock ? 'bg-red-100' : 'bg-amber-100'
-                                    }`}
-                                  >
-                                    <div
-                                      className={`h-full rounded-full ${
-                                        sinStock ? 'bg-red-500' : 'bg-amber-400'
-                                      }`}
-                                      style={{ width: `${porcentaje}%` }}
-                                    />
-                                  </div>
-                                  <span
-                                    className={`inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-semibold leading-none transition-colors ${
-                                      sinStock
-                                        ? 'border-red-200 bg-red-50 text-red-700 group-hover:bg-red-100'
-                                        : 'border-amber-200 bg-amber-50 text-amber-800 group-hover:bg-amber-100'
-                                    }`}
-                                  >
-                                    <LuPlus aria-hidden="true" size={11} />
-                                    Cargar stock
-                                  </span>
-                                </div>
-                              </div>
-                            </Link>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                    <div className="mt-3 flex justify-end">
-                      <Link
-                        href="/movimientos?reponer=1"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-700 hover:text-zinc-950 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
-                      >
-                        Reponer stock
-                        <LuArrowUpRight aria-hidden="true" size={14} />
-                      </Link>
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex min-h-36 flex-col items-center justify-center rounded-xl border border-dashed border-zinc-200 bg-zinc-50 px-5 text-center">
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-700">
-                      <LuPackage aria-hidden="true" size={19} />
-                    </span>
-                    <p className="mt-3 text-sm font-semibold text-zinc-800">Todo en orden</p>
-                    <p className="mt-1 text-xs text-zinc-500">No hay productos que requieran reposición.</p>
-                  </div>
-                )}
-              </Card>
-            </motion.div>
-
+          <section aria-label="Accesos rápidos">
             <motion.div {...animacionEntrada(0.25)} {...animacionPresion()}>
               <Card
                 title="Accesos rápidos"
                 subtitle="Tareas frecuentes, a un clic."
                 className="h-full border-zinc-200/80 shadow-sm"
               >
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-1">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                   {ACCIONES_RAPIDAS.filter(
                     (accion) => accion.href !== '/clientes' || MODULO_CLIENTES,
                   ).map((accion) => {
@@ -680,4 +817,12 @@ export default function DashboardPage() {
       )}
     </>
   );
+}
+
+export default function DashboardPage() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) return <DashboardSkeleton />;
+  if (user?.rol === 'VENDEDOR') return <VendedorDashboard />;
+  return <AdminDashboardPage />;
 }

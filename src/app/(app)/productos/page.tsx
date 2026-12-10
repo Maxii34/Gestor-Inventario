@@ -68,7 +68,11 @@ function formatoMoneda(valor: number | string): string {
   return `$${seguro.toLocaleString('es-AR')}`;
 }
 
-function formatoCosto(valor: number | string, maxDecimales = 4): string {
+function formatoCosto(
+  valor: number | string | null | undefined,
+  maxDecimales = 4,
+): string {
+  if (valor === null || valor === undefined) return '—';
   const numero = typeof valor === 'string' ? Number(valor) : valor;
   const seguro = Number.isFinite(numero) ? numero : 0;
   return `$${seguro.toLocaleString('es-AR', {
@@ -164,29 +168,31 @@ const ESTADO_POR_FILTRO: Record<string, EstadoStockEtiqueta> = {
   'sin-stock': 'Sin stock',
 };
 
-function validarFormulario(form: FormularioProducto): string | null {
+function validarFormulario(form: FormularioProducto, isAdmin: boolean): string | null {
   if (!form.nombre.trim()) return 'El nombre es obligatorio.';
   if (!form.categoriaId) return 'La categoría es obligatoria.';
   const precioVenta = Number(form.precioVenta);
   const stock = Number(form.stock);
   const stockMinimo = Number(form.stockMinimo);
-  if (form.compraPorPaquete) {
+  if (isAdmin && form.compraPorPaquete) {
     const precioPaquete = Number(form.precioCompraPaquete);
     const unidades = Number(form.unidadesPorPaquete);
     if (!Number.isFinite(precioPaquete) || precioPaquete <= 0)
       return 'El precio de la caja debe ser mayor a 0.';
     if (!Number.isInteger(unidades) || unidades < 1 || unidades > 100000)
       return 'Las unidades por caja deben ser un entero entre 1 y 100.000.';
-  } else {
+  } else if (isAdmin) {
     const precioCompra = Number(form.precioCompra);
     if (!Number.isFinite(precioCompra) || precioCompra <= 0)
       return 'El costo por unidad debe ser mayor a 0.';
   }
-  const costoUnitario = calcularCostoUnitario(form);
   if (!Number.isFinite(precioVenta) || precioVenta <= 0)
     return 'El precio de venta debe ser mayor a 0.';
-  if (!Number.isFinite(costoUnitario) || precioVenta <= costoUnitario)
-    return 'El precio de venta debe ser mayor al costo por unidad.';
+  if (isAdmin) {
+    const costoUnitario = calcularCostoUnitario(form);
+    if (!Number.isFinite(costoUnitario) || precioVenta <= costoUnitario)
+      return 'El precio de venta debe ser mayor al costo por unidad.';
+  }
   if (!Number.isInteger(stock) || stock < 0)
     return 'El stock debe ser un número entero mayor o igual a 0.';
   if (!Number.isInteger(stockMinimo) || stockMinimo < 0)
@@ -389,7 +395,7 @@ export default function ProductosPage() {
       descripcion: producto.descripcion ?? '',
       codigoBarras: producto.codigoBarras ?? '',
       compraPorPaquete: tienePaquete,
-      precioCompra: String(producto.precioCompra),
+      precioCompra: producto.precioCompra == null ? '' : String(producto.precioCompra),
       precioCompraPaquete: tienePaquete
         ? String(producto.precioCompraPaquete)
         : '',
@@ -433,7 +439,7 @@ export default function ProductosPage() {
       );
       return;
     }
-    const validacion = validarFormulario(form);
+    const validacion = validarFormulario(form, isAdmin);
     if (validacion) {
       setFormError(validacion);
       return;
@@ -451,15 +457,17 @@ export default function ProductosPage() {
         !esEdicion && form.stockUnidad === 'caja'
           ? stockIngresado * unidadesPaquete
           : stockIngresado;
-      const costos = form.compraPorPaquete
-        ? {
-            precioCompraPaquete: Number(form.precioCompraPaquete),
-            unidadesPorPaquete: unidadesPaquete,
-          }
-        : {
-            precioCompra: Number(form.precioCompra),
-            ...(esEdicion ? { unidadesPorPaquete: 1 } : {}),
-          };
+      const costos = isAdmin
+        ? form.compraPorPaquete
+          ? {
+              precioCompraPaquete: Number(form.precioCompraPaquete),
+              unidadesPorPaquete: unidadesPaquete,
+            }
+          : {
+              precioCompra: Number(form.precioCompra),
+              ...(esEdicion ? { unidadesPorPaquete: 1 } : {}),
+            }
+        : {};
       const input = {
         nombre: form.nombre.trim(),
         ...(form.descripcion.trim() ? { descripcion: form.descripcion.trim() } : {}),
@@ -635,45 +643,25 @@ export default function ProductosPage() {
       ),
     },
     {
-      key: 'costo',
-      header: '# Costo unitario',
-      align: 'right',
-      render: (row) => {
-        const tienePaquete =
-          row.precioCompraPaquete !== null &&
-          row.precioCompraPaquete !== undefined;
-        return (
-          <div className="text-right">
-            <p className="font-medium text-zinc-700 tabular-nums">
-              {formatoCosto(row.precioCompra, 2)}
-            </p>
-            {tienePaquete && (
-              <p className="mt-0.5 text-xs text-zinc-500">
-                caja de {unidadesDePaquete(row)} unidades a{' '}
-                {formatoCosto(row.precioCompraPaquete ?? 0, 2)}
-              </p>
-            )}
-          </div>
-        );
-      },
-    },
-    {
       key: 'precioVenta',
       header: '# Precio venta',
       align: 'right',
       render: (row) => (
         <div className="text-right">
           <p className="font-semibold text-zinc-900">{formatoMoneda(row.precioVenta)}</p>
-          {isAdmin && Number(row.precioVenta) > 0 && (
-            <p className="mt-0.5 text-xs text-zinc-500">
-              Margen bruto{' '}
-              {calcularMargenBrutoPorcentaje(
-                Number(row.precioVenta),
-                Number(row.precioCompra),
-              ).toLocaleString('es-AR', { maximumFractionDigits: 1 })}
-              %
-            </p>
-          )}
+          {isAdmin &&
+            row.precioCompra != null &&
+            Number.isFinite(Number(row.precioCompra)) &&
+            Number(row.precioVenta) > 0 && (
+              <p className="mt-0.5 text-xs text-zinc-500">
+                Margen bruto{' '}
+                {calcularMargenBrutoPorcentaje(
+                  Number(row.precioVenta),
+                  Number(row.precioCompra),
+                ).toLocaleString('es-AR', { maximumFractionDigits: 1 })}
+                %
+              </p>
+            )}
         </div>
       ),
     },
@@ -709,6 +697,29 @@ export default function ProductosPage() {
   ];
 
   if (isAdmin) {
+    columnas.splice(2, 0, {
+      key: 'costo',
+      header: '# Costo unitario',
+      align: 'right',
+      render: (row) => {
+        const tienePaquete =
+          row.precioCompraPaquete !== null &&
+          row.precioCompraPaquete !== undefined;
+        return (
+          <div className="text-right">
+            <p className="font-medium text-zinc-700 tabular-nums">
+              {formatoCosto(row.precioCompra, 2)}
+            </p>
+            {tienePaquete && (
+              <p className="mt-0.5 text-xs text-zinc-500">
+                caja de {unidadesDePaquete(row)} unidades a{' '}
+                {formatoCosto(row.precioCompraPaquete, 2)}
+              </p>
+            )}
+          </div>
+        );
+      },
+    });
     columnas.push({
       key: 'acciones',
       header: 'Acciones',

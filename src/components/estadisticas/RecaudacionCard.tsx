@@ -34,12 +34,12 @@ function formatoMoneda(valor: number): string {
   }).format(valor);
 }
 
-export function useRecaudacion() {
+export function useRecaudacion(enabled = true) {
   const [rangoInicial] = useState(rangoMesActual);
   const [desde, setDesde] = useState(rangoInicial.desde);
   const [hasta, setHasta] = useState(rangoInicial.hasta);
   const [datos, setDatos] = useState<Recaudacion | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
   const ultimoRangoRef = useRef(rangoInicial);
 
@@ -49,6 +49,7 @@ export function useRecaudacion() {
       hastaParam: string,
       opciones?: { silencioso?: boolean },
     ): Promise<void> => {
+      if (!enabled) return;
       const silencioso = opciones?.silencioso ?? false;
       if (!silencioso) {
         setIsLoading(true);
@@ -73,7 +74,7 @@ export function useRecaudacion() {
         if (!silencioso) setIsLoading(false);
       }
     },
-    [],
+    [enabled],
   );
 
   const refrescar = useCallback(async (): Promise<void> => {
@@ -84,12 +85,19 @@ export function useRecaudacion() {
   useEffect(() => {
     let cancelled = false;
     void Promise.resolve().then(() => {
-      if (!cancelled) void consultar(rangoInicial.desde, rangoInicial.hasta);
+      if (cancelled) return;
+      if (!enabled) {
+        setDatos(null);
+        setError(null);
+        setIsLoading(false);
+        return;
+      }
+      void consultar(rangoInicial.desde, rangoInicial.hasta);
     });
     return () => {
       cancelled = true;
     };
-  }, [consultar, rangoInicial]);
+  }, [consultar, enabled, rangoInicial]);
 
   function aplicarRango(rango: { desde: string; hasta: string }): void {
     setDesde(rango.desde);

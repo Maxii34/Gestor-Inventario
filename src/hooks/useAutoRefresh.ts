@@ -85,7 +85,10 @@ export function useAutoRefresh(
     if (inactivoRef.current) {
       return Math.max(INTERVALO_MAXIMO, intervaloInactivoRef.current * 2);
     }
-    return INTERVALO_MAXIMO;
+    return Math.max(
+      INTERVALO_MAXIMO,
+      intervaloRef.current * (1 + VARIACION_INTERVALO),
+    );
   }, []);
 
   const programar = useCallback(

@@ -16,6 +16,7 @@ export interface BackendVentaDetalle {
   cantidad: number;
   precioUnitario: number | string;
   subtotal: number | string;
+  costoUnitario?: number | string | null;
   productoId: number;
   producto?: { id: number; nombre: string } | null;
 }

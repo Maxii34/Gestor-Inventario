@@ -11,6 +11,9 @@ interface PaginationProps {
   disabled?: boolean;
   className?: string;
   compactOnMobile?: boolean;
+  totalItems?: number;
+  simple?: boolean;
+  ariaLabel?: string;
 }
 
 function getPageItems(page: number, totalPages: number): PageItem[] {
@@ -34,7 +37,56 @@ export function Pagination({
   disabled = false,
   className = '',
   compactOnMobile = false,
+  totalItems,
+  simple = false,
+  ariaLabel = 'Paginación',
 }: PaginationProps) {
+  const totalPaginas = Math.max(1, totalPages);
+
+  if (simple) {
+    const botonSimple =
+      'inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-50';
+
+    return (
+      <nav
+        aria-label={ariaLabel}
+        className={`flex w-full items-center justify-between gap-3 ${className}`}
+      >
+        <button
+          type="button"
+          disabled={disabled || page <= 1}
+          onClick={() => onPageChange(page - 1)}
+          className={botonSimple}
+        >
+          <LuChevronLeft aria-hidden="true" size={16} />
+          Anterior
+        </button>
+        <div className="flex min-w-0 flex-col items-center text-center">
+          <span className="whitespace-nowrap text-sm font-medium tabular-nums text-zinc-700">
+            Página {page} de {totalPaginas}
+          </span>
+          {totalItems !== undefined && (
+            <span className="hidden whitespace-nowrap text-xs tabular-nums text-zinc-500 sm:inline">
+              {totalItems.toLocaleString('es-AR')} resultados
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          disabled={disabled || page >= totalPaginas}
+          onClick={() => onPageChange(page + 1)}
+          className={botonSimple}
+        >
+          Siguiente
+          <LuChevronRight aria-hidden="true" size={16} />
+        </button>
+        <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+          Página {page} de {totalPaginas}
+        </p>
+      </nav>
+    );
+  }
+
   if (totalPages <= 1) return null;
   const items = getPageItems(page, totalPages);
   const baseButton =

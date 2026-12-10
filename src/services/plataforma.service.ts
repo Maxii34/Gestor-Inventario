@@ -241,6 +241,14 @@ export async function reactivarComercio(id: number): Promise<void> {
   });
 }
 
+export async function eliminarComercio(id: number, confirmarSlug: string): Promise<void> {
+  await apiRequest<ApiSuccess<unknown>>(`/plataforma/comercios/${id}/eliminar`, {
+    method: 'POST',
+    body: { confirmarSlug },
+    headers: authHeaders(),
+  });
+}
+
 export async function extenderComercio(id: number, dias: number): Promise<void> {
   await apiRequest<ApiSuccess<unknown>>(`/plataforma/comercios/${id}/extender`, {
     method: 'POST',

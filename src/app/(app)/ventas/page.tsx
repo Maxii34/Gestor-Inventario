@@ -249,7 +249,7 @@ export default function VentasPage() {
   const [isAnulando, setIsAnulando] = useState(false);
   const [anularError, setAnularError] = useState<string | null>(null);
 
-  const recaudacion = useRecaudacion();
+  const recaudacion = useRecaudacion(isAdmin);
   const { refrescar: refrescarRecaudacion } = recaudacion;
 
   const hayFiltros =
@@ -493,7 +493,11 @@ export default function VentasPage() {
     <>
       <PageHeader
         title="Ventas"
-        description="Consultá la recaudación y revisá el historial de ventas realizadas."
+        description={
+          isAdmin
+            ? 'Consultá la recaudación y revisá el historial de ventas realizadas.'
+            : 'Consultá tu historial de ventas realizadas.'
+        }
         actions={
           <div className="flex w-full flex-wrap items-center justify-between gap-2 sm:w-auto sm:justify-end sm:gap-3">
             <IndicadorActualizacion
@@ -519,20 +523,35 @@ export default function VentasPage() {
       <div className="flex flex-col gap-5">
         <section
           aria-label="Resumen de ventas"
-          className="grid grid-cols-2 items-stretch gap-2 sm:gap-3"
+          className={`grid items-stretch gap-2 sm:gap-3 ${
+            isAdmin ? 'grid-cols-2' : 'grid-cols-1'
+          }`}
         >
-          <Reveal delay={0} className="order-2 col-span-2 sm:order-1 sm:col-span-1">
+          <Reveal
+            delay={0}
+            className={isAdmin ? 'order-2 col-span-2 sm:order-1 sm:col-span-1' : ''}
+          >
             <Card className="h-full border-zinc-200/80 shadow-sm">
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-1">
-                    <p className="text-xs font-medium leading-tight text-zinc-600 sm:text-sm">Ventas registradas</p>
-                    <HelpTooltip text="Cantidad total de ventas registradas en todo el historial." />
+                    <p className="text-xs font-medium leading-tight text-zinc-600 sm:text-sm">
+                      {isAdmin ? 'Ventas registradas' : 'Mis ventas'}
+                    </p>
+                    <HelpTooltip
+                      text={
+                        isAdmin
+                          ? 'Cantidad total de ventas registradas en todo el historial.'
+                          : 'Cantidad de ventas en tu historial.'
+                      }
+                    />
                   </div>
                   <p className="mt-1 text-2xl font-semibold tracking-tight text-zinc-950 tabular-nums sm:mt-2 sm:text-3xl">
                     {isLoading ? '—' : meta.total.toLocaleString('es-AR')}
                   </p>
-                  <p className="mt-1 text-xs text-zinc-500">Operaciones en todo el historial</p>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    {isAdmin ? 'Operaciones en todo el historial' : 'Operaciones en tu historial'}
+                  </p>
                 </div>
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 sm:h-11 sm:w-11">
                   <LuReceipt aria-hidden="true" size={18} />
@@ -540,26 +559,30 @@ export default function VentasPage() {
               </div>
             </Card>
           </Reveal>
-          <Reveal delay={0.05} className="order-1 col-span-2 sm:order-2 sm:col-span-1">
-            <RecaudacionTotalCard
-              datos={recaudacion.datos}
-              isLoading={recaudacion.isLoading}
-              error={recaudacion.error}
-            />
-          </Reveal>
+          {isAdmin && (
+            <Reveal delay={0.05} className="order-1 col-span-2 sm:order-2 sm:col-span-1">
+              <RecaudacionTotalCard
+                datos={recaudacion.datos}
+                isLoading={recaudacion.isLoading}
+                error={recaudacion.error}
+              />
+            </Reveal>
+          )}
         </section>
 
-        <Reveal delay={0.1}>
-          <RecaudacionConsultaCard
-            desde={recaudacion.desde}
-            setDesde={recaudacion.setDesde}
-            hasta={recaudacion.hasta}
-            setHasta={recaudacion.setHasta}
-            isLoading={recaudacion.isLoading}
-            consultar={recaudacion.consultar}
-            aplicarRango={recaudacion.aplicarRango}
-          />
-        </Reveal>
+        {isAdmin && (
+          <Reveal delay={0.1}>
+            <RecaudacionConsultaCard
+              desde={recaudacion.desde}
+              setDesde={recaudacion.setDesde}
+              hasta={recaudacion.hasta}
+              setHasta={recaudacion.setHasta}
+              isLoading={recaudacion.isLoading}
+              consultar={recaudacion.consultar}
+              aplicarRango={recaudacion.aplicarRango}
+            />
+          </Reveal>
+        )}
 
         <Reveal delay={0.12}>
           <Card
