@@ -21,7 +21,7 @@ function BarraVentana({ compacta = false }: { compacta?: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-between border-b border-stone-200 bg-stone-50 pl-2.5 ${
+      className={`flex shrink-0 items-center justify-between border-b border-stone-200 bg-linear-to-b from-white to-stone-100/90 pl-2.5 ${
         compacta ? 'h-8' : 'h-9'
       }`}
     >
@@ -203,7 +203,7 @@ export function Captura({
     return (
       <>
         <div
-          className={`sombra-tarjeta overflow-hidden rounded-xl border border-stone-300 bg-white ${className}`}
+          className={`sombra-elevada overflow-hidden rounded-xl border border-stone-200 bg-white ring-1 ring-stone-900/5 ${className}`}
         >
           <BarraVentana compacta />
           <div className="relative aspect-[9/16] overflow-hidden bg-white">
@@ -219,7 +219,7 @@ export function Captura({
     return (
       <>
         <div
-          className={`sombra-tarjeta overflow-hidden rounded-xl border border-stone-300 bg-white ${className}`}
+          className={`sombra-elevada overflow-hidden rounded-xl border border-stone-200 bg-white ring-1 ring-stone-900/5 ${className}`}
         >
           <BarraVentana />
           <div className="relative aspect-[16/9] bg-zinc-100">{contenido}</div>
@@ -232,7 +232,7 @@ export function Captura({
   return (
     <>
       <div
-        className={`sombra-tarjeta overflow-hidden rounded-xl border border-stone-200 bg-stone-100 ${className}`}
+        className={`sombra-elevada overflow-hidden rounded-xl border border-stone-200 bg-stone-100 ring-1 ring-stone-900/5 ${className}`}
       >
         <div className="relative aspect-[16/9]">{contenido}</div>
       </div>

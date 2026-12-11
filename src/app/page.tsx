@@ -36,6 +36,7 @@ import {
   comoEmpezar,
   contacto,
   ctaFinal,
+  descuentoBienvenida,
   enlaceWhatsApp,
   enlaces,
   formatearPesos,
@@ -75,7 +76,7 @@ const BOTON =
 const BOTON_PRIMARIO = `${BOTON} bg-orange-700 text-white shadow-lg shadow-orange-900/15 hover:bg-orange-800 hover:shadow-xl hover:shadow-orange-900/20 active:translate-y-px`;
 const BOTON_SECUNDARIO = `${BOTON} border border-stone-300 bg-white/80 text-stone-800 hover:border-stone-400 hover:bg-white`;
 const ICONO_CAJA =
-  'flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 text-orange-700 ring-1 ring-orange-100';
+  'flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange-700 ring-1 ring-orange-100 sm:h-11 sm:w-11';
 const PUNTO =
   'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-700 ring-1 ring-orange-100';
 
@@ -108,53 +109,119 @@ const BENTO_SPANS: Partial<Record<FuncionalidadIcono, string>> = {
 };
 
 function VisualVentas() {
+  const productos = [
+    { nombre: 'Yerba mate 1 kg', detalle: '2 × $3.200', precio: '$6.400' },
+    { nombre: 'Azúcar 1 kg', detalle: '1 × $1.850', precio: '$1.850' },
+    { nombre: 'Café molido 250 g', detalle: '1 × $4.230', precio: '$4.230' },
+  ];
+
   return (
     <div
       aria-hidden="true"
-      className="mt-6 rounded-2xl border border-stone-200 bg-stone-50/80 p-4"
+      className="mt-6 overflow-hidden rounded-2xl border border-stone-200 bg-white"
     >
-      <div className="flex items-center justify-between text-[11px] font-semibold text-stone-500">
-        <span>Venta de mostrador</span>
-        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-700">
+      <div className="flex items-center justify-between border-b border-stone-100 bg-stone-50/80 px-4 py-3">
+        <div className="flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          <span className="text-[11px] font-semibold text-stone-600">
+            Venta de mostrador
+          </span>
+        </div>
+        <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
           Cobrada
         </span>
       </div>
-      <div className="mt-3 space-y-2">
-        {[72, 54, 84].map((ancho) => (
-          <div key={ancho} className="flex items-center justify-between gap-3">
-            <span
-              className="h-2 rounded-full bg-stone-200"
-              style={{ width: `${ancho}%` }}
-            />
-            <span className="h-2 w-10 rounded-full bg-stone-200" />
-          </div>
+      <ul className="divide-y divide-stone-100 px-4">
+        {productos.map((producto) => (
+          <li
+            key={producto.nombre}
+            className="flex items-center justify-between gap-3 py-2.5"
+          >
+            <div className="min-w-0">
+              <p className="truncate text-[11px] font-semibold text-stone-800">
+                {producto.nombre}
+              </p>
+              <p className="text-[10px] text-stone-400">{producto.detalle}</p>
+            </div>
+            <span className="shrink-0 text-[11px] font-semibold tabular-nums text-stone-700">
+              {producto.precio}
+            </span>
+          </li>
         ))}
-      </div>
-      <div className="mt-3 flex items-center justify-between border-t border-stone-200 pt-3">
-        <span className="h-2 w-16 rounded-full bg-stone-300" />
-        <span className="h-3 w-20 rounded-full bg-orange-200" />
+      </ul>
+      <div className="flex items-center justify-between border-t border-stone-100 bg-stone-50/80 px-4 py-3">
+        <span className="text-[11px] font-medium text-stone-500">Total</span>
+        <span className="font-heading text-sm font-bold tabular-nums text-stone-950">
+          $12.480
+        </span>
       </div>
     </div>
   );
 }
 
 function VisualStock() {
+  const filas = [
+    {
+      nombre: 'Harina 000',
+      stock: '24 u.',
+      nivel: 82,
+      estado: 'Normal',
+      barra: 'bg-emerald-500',
+      chip: 'bg-emerald-50 text-emerald-700',
+    },
+    {
+      nombre: 'Aceite 1,5 L',
+      stock: '6 u.',
+      nivel: 38,
+      estado: 'Bajo',
+      barra: 'bg-amber-400',
+      chip: 'bg-amber-50 text-amber-700',
+    },
+    {
+      nombre: 'Arroz 1 kg',
+      stock: '0 u.',
+      nivel: 6,
+      estado: 'Sin stock',
+      barra: 'bg-red-500',
+      chip: 'bg-red-50 text-red-600',
+    },
+  ];
+
   return (
     <div
       aria-hidden="true"
-      className="mt-6 space-y-3 rounded-2xl border border-stone-200 bg-stone-50/80 p-4"
+      className="mt-6 space-y-3 rounded-2xl border border-stone-200 bg-white p-4"
     >
-      {[82, 48, 66].map((nivel) => (
-        <div key={nivel} className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="h-2 w-14 rounded-full bg-stone-200" />
-            <span className="h-2 w-6 rounded-full bg-stone-200" />
-          </div>
-          <div className="h-2 overflow-hidden rounded-full bg-stone-200/70">
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-semibold text-stone-600">
+          Control de stock
+        </span>
+        <span className="rounded-full bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-700">
+          3 alertas
+        </span>
+      </div>
+      {filas.map((fila) => (
+        <div key={fila.nombre} className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[11px] font-medium text-stone-700">
+              {fila.nombre}
+            </span>
             <span
-              className="block h-full rounded-full bg-orange-600"
-              style={{ width: `${nivel}%` }}
-            />
+              className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${fila.chip}`}
+            >
+              {fila.estado}
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-100">
+              <span
+                className={`block h-full rounded-full ${fila.barra}`}
+                style={{ width: `${fila.nivel}%` }}
+              />
+            </div>
+            <span className="w-9 shrink-0 text-right text-[10px] font-semibold tabular-nums text-stone-500">
+              {fila.stock}
+            </span>
           </div>
         </div>
       ))}
@@ -163,39 +230,199 @@ function VisualStock() {
 }
 
 function VisualCodigo() {
+  const barras = [
+    42, 68, 34, 82, 52, 30, 74, 46, 88, 38, 60, 32, 78, 44, 58, 36, 70, 48,
+    64, 40, 76, 50, 34, 62,
+  ];
+
   return (
     <div
       aria-hidden="true"
-      className="mt-6 flex h-24 items-center justify-center gap-0.75 rounded-2xl border border-stone-200 bg-white p-4"
+      className="mt-6 overflow-hidden rounded-2xl border border-stone-200 bg-white"
     >
-      {[42, 68, 34, 82, 52, 30, 74, 46, 88, 38, 60, 32, 78, 44, 58, 36, 70, 48].map(
-        (alto, indice) => (
+      <div className="relative flex h-24 items-center justify-center gap-0.75 bg-white px-4">
+        {barras.map((alto, indice) => (
           <span
             key={`${alto}-${indice}`}
             className="w-0.75 rounded-full bg-stone-800"
             style={{ height: `${alto}%` }}
           />
-        ),
-      )}
+        ))}
+        <span className="pointer-events-none absolute inset-y-3 left-1/2 w-px -translate-x-1/2 bg-orange-500/80 shadow-[0_0_12px_2px_rgba(194,65,12,0.45)]" />
+      </div>
+      <div className="flex items-center justify-between border-t border-stone-100 bg-stone-50/80 px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+            <LuCheck aria-hidden="true" size={11} />
+          </span>
+          <span className="text-[11px] font-semibold text-stone-700">
+            Producto encontrado
+          </span>
+        </div>
+        <span className="text-[10px] font-medium tabular-nums text-stone-400">
+          779123456789
+        </span>
+      </div>
     </div>
   );
 }
 
 function VisualEstadisticas() {
+  const barras = [38, 62, 50, 78, 56, 92, 70];
+  const indicadores = [
+    { etiqueta: 'Ventas', valor: '$184.500' },
+    { etiqueta: 'Ganancia', valor: '$62.300' },
+    { etiqueta: 'Ticket', valor: '$8.740' },
+  ];
+
   return (
     <div
       aria-hidden="true"
-      className="mt-6 flex h-28 items-end gap-2 rounded-2xl border border-stone-200 bg-stone-50/80 p-4"
+      className="mt-6 overflow-hidden rounded-2xl border border-stone-200 bg-white"
     >
-      {[38, 62, 50, 78, 56, 92].map((alto, indice) => (
-        <span
-          key={`${alto}-${indice}`}
-          className={`flex-1 rounded-t-md ${
-            indice === 5 ? 'bg-orange-700' : 'bg-orange-300'
-          }`}
-          style={{ height: `${alto}%` }}
-        />
+      <div className="flex items-center justify-between border-b border-stone-100 bg-stone-50/80 px-4 py-2.5">
+        <span className="text-[11px] font-semibold text-stone-600">
+          Evolución de ventas
+        </span>
+        <span className="rounded-full bg-stone-200/70 px-2 py-0.5 text-[9px] font-semibold text-stone-600">
+          Últimos 30 días
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-2 border-b border-stone-100 px-4 py-3">
+        {indicadores.map((indicador) => (
+          <div key={indicador.etiqueta}>
+            <p className="text-[9px] font-medium uppercase tracking-wide text-stone-400">
+              {indicador.etiqueta}
+            </p>
+            <p className="mt-0.5 text-[11px] font-bold tabular-nums text-stone-800">
+              {indicador.valor}
+            </p>
+          </div>
+        ))}
+      </div>
+      <div className="flex h-24 items-end gap-2 px-4 pb-3 pt-4">
+        {barras.map((alto, indice) => (
+          <span
+            key={`${alto}-${indice}`}
+            className={`flex-1 rounded-t-md ${
+              indice === barras.length - 2
+                ? 'bg-linear-to-t from-orange-700 to-amber-400'
+                : 'bg-orange-200'
+            }`}
+            style={{ height: `${alto}%` }}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function VisualProductos() {
+  const productos = [
+    { nombre: 'Yerba mate 1 kg', categoria: 'Almacén', precio: '$3.200' },
+    { nombre: 'Café 250 g', categoria: 'Almacén', precio: '$4.230' },
+    { nombre: 'Detergente 750 ml', categoria: 'Limpieza', precio: '$2.150' },
+  ];
+
+  return (
+    <div
+      aria-hidden="true"
+      className="mt-6 space-y-2 rounded-2xl border border-stone-200 bg-white p-3"
+    >
+      {productos.map((producto) => (
+        <div
+          key={producto.nombre}
+          className="flex items-center justify-between gap-2 rounded-lg bg-stone-50/70 px-2.5 py-2"
+        >
+          <div className="min-w-0">
+            <p className="truncate text-[10px] font-semibold text-stone-800">
+              {producto.nombre}
+            </p>
+            <p className="text-[9px] text-stone-400">{producto.categoria}</p>
+          </div>
+          <span className="shrink-0 text-[10px] font-semibold tabular-nums text-stone-600">
+            {producto.precio}
+          </span>
+        </div>
       ))}
+    </div>
+  );
+}
+
+function VisualEquipo() {
+  const usuarios = [
+    {
+      inicial: 'ML',
+      nombre: 'María López',
+      rol: 'Administradora',
+      tono: 'bg-orange-100 text-orange-700',
+    },
+    {
+      inicial: 'JR',
+      nombre: 'Juan Ruiz',
+      rol: 'Vendedor',
+      tono: 'bg-stone-100 text-stone-600',
+    },
+  ];
+
+  return (
+    <div
+      aria-hidden="true"
+      className="mt-6 space-y-2 rounded-2xl border border-stone-200 bg-white p-3"
+    >
+      {usuarios.map((usuario) => (
+        <div
+          key={usuario.nombre}
+          className="flex items-center gap-2.5 rounded-lg bg-stone-50/70 px-2.5 py-2"
+        >
+          <span
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${usuario.tono}`}
+          >
+            {usuario.inicial}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[10px] font-semibold text-stone-800">
+              {usuario.nombre}
+            </p>
+            <p className="text-[9px] text-stone-400">{usuario.rol}</p>
+          </div>
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function VisualCosto() {
+  return (
+    <div
+      aria-hidden="true"
+      className="mt-6 space-y-2 rounded-2xl border border-stone-200 bg-white p-3"
+    >
+      <div className="flex items-center justify-between rounded-lg bg-stone-50/70 px-2.5 py-2">
+        <span className="text-[10px] font-medium text-stone-500">
+          Costo por caja
+        </span>
+        <span className="text-[10px] font-semibold tabular-nums text-stone-800">
+          $4.800
+        </span>
+      </div>
+      <div className="flex items-center justify-between rounded-lg bg-stone-50/70 px-2.5 py-2">
+        <span className="text-[10px] font-medium text-stone-500">
+          Unidades por caja
+        </span>
+        <span className="text-[10px] font-semibold tabular-nums text-stone-800">
+          24
+        </span>
+      </div>
+      <div className="flex items-center justify-between rounded-lg bg-orange-50 px-2.5 py-2 ring-1 ring-orange-100">
+        <span className="text-[10px] font-semibold text-orange-800">
+          Costo unitario
+        </span>
+        <span className="text-[11px] font-bold tabular-nums text-orange-900">
+          $200
+        </span>
+      </div>
     </div>
   );
 }
@@ -205,6 +432,9 @@ function VisualFuncion({ tipo }: { tipo: FuncionalidadIcono }) {
   if (tipo === 'stock') return <VisualStock />;
   if (tipo === 'codigo') return <VisualCodigo />;
   if (tipo === 'estadisticas') return <VisualEstadisticas />;
+  if (tipo === 'productos') return <VisualProductos />;
+  if (tipo === 'equipo') return <VisualEquipo />;
+  if (tipo === 'costo') return <VisualCosto />;
   return null;
 }
 
@@ -400,13 +630,15 @@ export default function Home() {
                       BENTO_SPANS[funcionalidad.icono] ?? ''
                     }`}
                   >
-                    <span className={ICONO_CAJA}>
-                      <Icono aria-hidden="true" size={20} />
-                    </span>
-                    <h3 className="mt-5 font-heading text-lg font-semibold text-stone-950">
-                      {funcionalidad.titulo}
-                    </h3>
-                    <p className="mt-2 text-sm leading-6 text-stone-600">
+                    <div className="flex items-center gap-3">
+                      <span className={ICONO_CAJA}>
+                        <Icono aria-hidden="true" size={20} />
+                      </span>
+                      <h3 className="min-w-0 font-heading text-lg font-semibold leading-snug text-stone-950">
+                        {funcionalidad.titulo}
+                      </h3>
+                    </div>
+                    <p className="mt-3 text-sm leading-6 text-stone-600">
                       {funcionalidad.descripcion}
                     </p>
                     <VisualFuncion tipo={funcionalidad.icono} />
@@ -568,9 +800,66 @@ export default function Home() {
                 {planesSeccion.descripcion}
               </p>
             </div>
-            <p className="mx-auto mt-6 w-fit rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-center text-sm font-semibold text-orange-800">
-              {planesSeccion.banda}
-            </p>
+            <article className="revelar relative mx-auto mt-8 max-w-4xl overflow-hidden rounded-3xl border border-orange-300 bg-linear-to-br from-orange-50 via-amber-50 to-orange-100 p-6 shadow-lg shadow-orange-900/10 sm:p-8">
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-orange-600 via-amber-500 to-orange-400"
+              />
+              <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                <div className="max-w-xl">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-orange-700 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+                    <LuSparkles aria-hidden="true" size={13} />
+                    {planesSeccion.promocion.etiqueta}
+                  </span>
+                  <h3 className="mt-4 font-heading text-2xl font-bold tracking-tight text-stone-950 sm:text-3xl">
+                    {planesSeccion.promocion.titulo}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-stone-600">
+                    {planesSeccion.promocion.descripcion}
+                  </p>
+                  <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {planesSeccion.promocion.beneficios.map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-2 text-sm leading-6 text-stone-700"
+                      >
+                        <span className={PUNTO}>
+                          <LuCheck aria-hidden="true" size={12} />
+                        </span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="lg:max-w-xs">
+                  <div className="rounded-2xl border border-orange-200 bg-white/80 p-5">
+                    <p className="font-heading text-sm font-semibold text-orange-800">
+                      {planesSeccion.promocion.bienvenidaTitulo}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-stone-700">
+                      {planesSeccion.promocion.bienvenida}{' '}
+                      <span className="font-semibold text-stone-950">
+                        {formatearPesos(descuentoBienvenida.precio)}
+                      </span>{' '}
+                      en lugar de {formatearPesos(planes[0].precio)}.
+                    </p>
+                    <p className="mt-2 text-xs leading-5 text-stone-500">
+                      {planesSeccion.promocion.detalleBienvenida}{' '}
+                      {formatearPesos(planes[1].precio)}.
+                    </p>
+                  </div>
+                  <a
+                    href={enlaceWhatsApp(planesSeccion.promocion.mensaje)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-orange-700 px-6 text-sm font-semibold text-white shadow-lg shadow-orange-900/15 transition-all duration-200 hover:bg-orange-800"
+                  >
+                    {planesSeccion.promocion.cta}
+                    <LuArrowRight aria-hidden="true" size={16} />
+                  </a>
+                </div>
+              </div>
+            </article>
 
             <div className="mx-auto mt-8 grid max-w-4xl gap-5 md:grid-cols-2">
               {planes.map((plan) => {
@@ -621,6 +910,14 @@ export default function Home() {
                         {plan.sufijoPrecio}
                       </span>
                     </p>
+
+                    {plan.id === 'mensual' && (
+                      <p className="mt-2 text-sm font-semibold text-orange-800">
+                        {`Primer pago post-prueba: ${formatearPesos(
+                          descuentoBienvenida.precio,
+                        )} (10% off)`}
+                      </p>
+                    )}
 
                     {destacado && (
                       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-orange-800">

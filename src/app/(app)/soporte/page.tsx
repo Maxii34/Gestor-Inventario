@@ -217,7 +217,7 @@ const PREGUNTAS_FRECUENTES = [
         pregunta: "¿Cómo funciona la prueba gratuita?",
         respuesta: (
           <>
-            Tenés [14] días para usar todo el sistema sin cargo. En el sistema
+            Tenés 30 días para usar todo el sistema sin cargo. En el sistema
             ves cuántos días te quedan.
           </>
         ),
@@ -942,7 +942,7 @@ export default function SoportePage() {
                     Mensual
                   </p>
                   <p className="mt-1 text-2xl font-bold tracking-tight text-zinc-950 tabular-nums">
-                    $19.000
+                     $19.999
                   </p>
                   <p className="mt-0.5 text-xs text-zinc-500">por 1 mes</p>
                 </div>
@@ -956,7 +956,7 @@ export default function SoportePage() {
                     </span>
                   </div>
                   <p className="mt-1 text-2xl font-bold tracking-tight text-zinc-950 tabular-nums">
-                    $50.160
+                     $51.000
                   </p>
                   <p className="mt-0.5 text-xs text-zinc-500">por 3 meses</p>
                   <p className="mt-1 text-[11px] font-medium text-indigo-700">

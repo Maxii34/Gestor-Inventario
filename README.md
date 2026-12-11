@@ -18,7 +18,7 @@
 ## ✨ Descripción
 
 - **SaaS multi-comercio**: datos separados por comercio y acceso independiente.
-- **Prueba de 14 días** sin tarjeta, con planes mensual y trimestral.
+- **Prueba de 30 días** sin tarjeta, con planes mensual y trimestral.
 - **Pago por transferencia**, sin renovación automática ni permanencia.
 - **3 días de gracia** al vencer; luego el acceso pasa a modo solo lectura.
 - El alta de comercios la realiza el superadministrador desde una **ruta especial de administración de plataforma** (uso interno del autor).
