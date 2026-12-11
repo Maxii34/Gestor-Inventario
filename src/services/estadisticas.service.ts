@@ -8,6 +8,8 @@ import type {
   MisVentas,
   OrdenInventarioProductos,
   ProductoEstadistica,
+  ProductoInventario,
+  ProductoSinMovimiento,
   ProductosEstadisticasPagina,
   ProductosEstadisticasQuery,
   ProductosSinMovimientoPagina,
