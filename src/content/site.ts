@@ -15,6 +15,7 @@ export const mensajesWhatsapp = {
   consulta: 'Hola, quiero hacer una consulta sobre StockNext.',
   mensual: 'Hola, quiero consultar por el plan mensual de StockNext.',
   trimestral: 'Hola, quiero consultar por el plan trimestral de StockNext.',
+  promocion: 'Hola, quiero probar StockNext gratis durante 30 días.',
 } as const;
 
 export function enlaceWhatsApp(mensaje: string): string {
@@ -337,7 +338,7 @@ export const planes: Plan[] = [
     id: 'mensual',
     nombre: 'Plan mensual',
     subtitulo: 'Flexibilidad, mes a mes',
-    precio: 19000,
+    precio: 19999,
     meses: 1,
     sufijoPrecio: '/ mes',
     badge: null,
@@ -351,12 +352,12 @@ export const planes: Plan[] = [
     id: 'trimestral',
     nombre: 'Plan trimestral',
     subtitulo: 'Ahorrá pagando por adelantado',
-    precio: 50160,
+    precio: 51000,
     meses: 3,
     sufijoPrecio: '/ 3 meses',
     badge: 'Más conveniente',
     descripcion:
-      'Tres meses de acceso completo a StockNext por un precio más conveniente. Descuento válido desde el 01/11 hasta el 31/12.',
+      'Tres meses de acceso completo a StockNext por un precio más conveniente. Descuento válido hasta el 31/12/2026.',
     cta: 'Consultar plan trimestral',
     mensaje: mensajesWhatsapp.trimestral,
     destacado: true,
@@ -374,11 +375,11 @@ export function calcularAhorro(
   precioMensual: number,
   precioPeriodo: number,
   meses: number,
+  costoBase = precioMensual * meses,
 ): AhorroCalculado {
-  const costoEquivalente = precioMensual * meses;
-  const monto = Math.max(costoEquivalente - precioPeriodo, 0);
+  const monto = Math.max(costoBase - precioPeriodo, 0);
   const porcentaje =
-    costoEquivalente > 0 ? Math.round((monto / costoEquivalente) * 100) : 0;
+    costoBase > 0 ? Math.round((monto / costoBase) * 100) : 0;
   const equivalenteMensual = meses > 0 ? Math.round(precioPeriodo / meses) : 0;
 
   return { porcentaje, monto, equivalenteMensual };
@@ -387,11 +388,23 @@ export function calcularAhorro(
 const planMensual = planes.find((plan) => plan.id === 'mensual');
 const planTrimestral = planes.find((plan) => plan.id === 'trimestral');
 
+const BASE_TRIMESTRAL = 60000;
+
 export const ahorroTrimestral = calcularAhorro(
   planMensual?.precio ?? 0,
   planTrimestral?.precio ?? 0,
   planTrimestral?.meses ?? 3,
+  BASE_TRIMESTRAL,
 );
+
+const DESCUENTO_BIENVENIDA = 10;
+
+export const descuentoBienvenida = {
+  porcentaje: DESCUENTO_BIENVENIDA,
+  precio: Math.round(
+    ((planMensual?.precio ?? 0) * (100 - DESCUENTO_BIENVENIDA)) / 100,
+  ),
+} as const;
 
 export function formatearPesos(valor: number): string {
   return `$${new Intl.NumberFormat('es-AR', {
@@ -405,9 +418,8 @@ export const planesSeccion = {
   titulo: 'Elegí cómo empezar',
   descripcion:
     'Conocé los planes disponibles y encontrá la opción que mejor se adapte a tu comercio.',
-  banda: 'Solicitá tu demo y probá StockNext durante 14 días gratis, sin tarjeta ni compromisos.',
   ahorroEtiqueta: 'Ahorrás',
-  descuentoVigencia: 'Válido hasta el 31/12',
+  descuentoVigencia: 'Válido hasta el 31/12/2026',
   equivalentePrefijo: 'Equivale a',
   equivalenteSufijo: '/ mes',
   ahorroPesosPrefijo: 'Ahorrás',
@@ -435,6 +447,24 @@ export const planesSeccion = {
     '3 días de gracia para regularizar el pago. Luego, el acceso pasa a modo de solo lectura.',
   ],
   nota: 'Consultá por WhatsApp las condiciones vigentes y cómo empezar tu prueba gratuita.',
+  promocion: {
+    etiqueta: 'Promoción de lanzamiento',
+    titulo: '¡30 días GRATIS para probar StockNext!',
+    descripcion:
+      'Probá todas las herramientas de StockNext sin costo durante tus primeros 30 días.',
+    beneficios: [
+      'Primeros 30 días sin costo.',
+      'Sin tarjeta de crédito.',
+      'Sin compromiso de permanencia.',
+      'Después de la prueba, elegís el plan que prefieras.',
+    ],
+    bienvenidaTitulo: 'Beneficio de bienvenida',
+    bienvenida: '10% off en tu primera mensualidad tras la prueba:',
+    detalleBienvenida:
+      'Solo en ese primer pago. El plan trimestral mantiene su precio promocional de',
+    cta: 'Quiero probar 30 días gratis',
+    mensaje: mensajesWhatsapp.promocion,
+  },
 } as const;
 
 export const funcionesDetalle = [

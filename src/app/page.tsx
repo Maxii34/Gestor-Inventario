@@ -36,6 +36,7 @@ import {
   comoEmpezar,
   contacto,
   ctaFinal,
+  descuentoBienvenida,
   enlaceWhatsApp,
   enlaces,
   formatearPesos,
@@ -568,9 +569,66 @@ export default function Home() {
                 {planesSeccion.descripcion}
               </p>
             </div>
-            <p className="mx-auto mt-6 w-fit rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-center text-sm font-semibold text-orange-800">
-              {planesSeccion.banda}
-            </p>
+            <article className="revelar relative mx-auto mt-8 max-w-4xl overflow-hidden rounded-3xl border border-orange-300 bg-linear-to-br from-orange-50 via-amber-50 to-orange-100 p-6 shadow-lg shadow-orange-900/10 sm:p-8">
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-1 bg-linear-to-r from-orange-600 via-amber-500 to-orange-400"
+              />
+              <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                <div className="max-w-xl">
+                  <span className="inline-flex items-center gap-2 rounded-full bg-orange-700 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+                    <LuSparkles aria-hidden="true" size={13} />
+                    {planesSeccion.promocion.etiqueta}
+                  </span>
+                  <h3 className="mt-4 font-heading text-2xl font-bold tracking-tight text-stone-950 sm:text-3xl">
+                    {planesSeccion.promocion.titulo}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-stone-600">
+                    {planesSeccion.promocion.descripcion}
+                  </p>
+                  <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {planesSeccion.promocion.beneficios.map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-2 text-sm leading-6 text-stone-700"
+                      >
+                        <span className={PUNTO}>
+                          <LuCheck aria-hidden="true" size={12} />
+                        </span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <div className="lg:max-w-xs">
+                  <div className="rounded-2xl border border-orange-200 bg-white/80 p-5">
+                    <p className="font-heading text-sm font-semibold text-orange-800">
+                      {planesSeccion.promocion.bienvenidaTitulo}
+                    </p>
+                    <p className="mt-2 text-sm leading-6 text-stone-700">
+                      {planesSeccion.promocion.bienvenida}{' '}
+                      <span className="font-semibold text-stone-950">
+                        {formatearPesos(descuentoBienvenida.precio)}
+                      </span>{' '}
+                      en lugar de {formatearPesos(planes[0].precio)}.
+                    </p>
+                    <p className="mt-2 text-xs leading-5 text-stone-500">
+                      {planesSeccion.promocion.detalleBienvenida}{' '}
+                      {formatearPesos(planes[1].precio)}.
+                    </p>
+                  </div>
+                  <a
+                    href={enlaceWhatsApp(planesSeccion.promocion.mensaje)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-orange-700 px-6 text-sm font-semibold text-white shadow-lg shadow-orange-900/15 transition-all duration-200 hover:bg-orange-800"
+                  >
+                    {planesSeccion.promocion.cta}
+                    <LuArrowRight aria-hidden="true" size={16} />
+                  </a>
+                </div>
+              </div>
+            </article>
 
             <div className="mx-auto mt-8 grid max-w-4xl gap-5 md:grid-cols-2">
               {planes.map((plan) => {
@@ -621,6 +679,14 @@ export default function Home() {
                         {plan.sufijoPrecio}
                       </span>
                     </p>
+
+                    {plan.id === 'mensual' && (
+                      <p className="mt-2 text-sm font-semibold text-orange-800">
+                        {`Primer pago post-prueba: ${formatearPesos(
+                          descuentoBienvenida.precio,
+                        )} (10% off)`}
+                      </p>
+                    )}
 
                     {destacado && (
                       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold text-orange-800">
