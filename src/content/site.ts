@@ -120,7 +120,7 @@ export const capturas = {
   },
   estadisticas: {
     src: '/img/personalstatus.png',
-    alt: 'Estadísticas de ventas por vendedor en StockNext',
+    alt: 'Estadísticas de ventas, productos e inventario en StockNext',
   },
   equipo: {
     src: '/img/equipoyroles.png',
@@ -198,7 +198,7 @@ export const funcionalidades: Funcionalidad[] = [
     icono: 'estadisticas',
     titulo: 'Estadísticas',
     descripcion:
-      'Consultá la recaudación y las ventas registradas por cada vendedor.',
+      'Analizá ventas, ganancia, margen y ticket promedio por período, con evolución, productos más vendidos, productos sin movimiento y valor del inventario.',
   },
   {
     icono: 'equipo',
@@ -432,7 +432,7 @@ export const planesSeccion = {
     'Anulación de ventas con motivo y reposición automática del stock (solo administradores)',
     'Gestión de costos por paquete y cálculo automático del costo por unidad',
     'Escaneo con lector USB o Bluetooth o con la cámara del celular, sin instalar nada',
-    'Estadísticas de ventas, recaudación y rendimiento por vendedor',
+    'Estadísticas de ventas, ganancia y margen, con evolución por período, productos más vendidos y estado del inventario',
     'Gestión de usuarios y permisos: administrador y vendedor',
     'Notificaciones sobre el estado de la suscripción',
     'Carga inicial de productos asistida por soporte (opcional).',

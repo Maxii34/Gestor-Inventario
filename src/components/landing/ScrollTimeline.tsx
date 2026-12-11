@@ -200,6 +200,10 @@ function TimelineEscritorio({ pasos, textoNoDisponible }: ScrollTimelineProps) {
 
       <div className="relative">
         <div className="sticky top-24">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -inset-6 rounded-[2rem] bg-linear-to-br from-orange-200/60 via-amber-100/40 to-transparent blur-2xl"
+          />
           <motion.div style={{ rotate: inclinacion }} className="relative">
             {pasos.map((paso, indice) => {
               const visible = indice === activo;
