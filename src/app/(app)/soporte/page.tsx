@@ -217,7 +217,7 @@ const PREGUNTAS_FRECUENTES = [
         pregunta: "¿Cómo funciona la prueba gratuita?",
         respuesta: (
           <>
-            Tenés [14] días para usar todo el sistema sin cargo. En el sistema
+            Tenés 30 días para usar todo el sistema sin cargo. En el sistema
             ves cuántos días te quedan.
           </>
         ),

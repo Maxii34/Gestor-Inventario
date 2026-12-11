@@ -81,7 +81,7 @@ const FORMULARIO_INICIAL: CrearComercioInput = {
   adminNombre: '',
   adminEmail: '',
   adminPassword: '',
-  dias: 14,
+  dias: 30,
 };
 
 const FORMULARIO_PAGO_INICIAL: RegistrarPagoInput = {
@@ -749,7 +749,7 @@ export default function PlataformaDashboardPage() {
                 dias: event.target.value ? Number(event.target.value) : undefined,
               })
             }
-            hint="Opcional; por defecto se asignan 14 días."
+            hint="Opcional; por defecto se asignan 30 días."
           />
           {createError && (
             <p role="alert" className="sm:col-span-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

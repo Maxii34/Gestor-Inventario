@@ -11,7 +11,7 @@ export const contacto = {
 } as const;
 
 export const mensajesWhatsapp = {
-  probar: 'Hola, quiero probar StockNext gratis durante 14 días.',
+  probar: 'Hola, quiero probar StockNext gratis durante 30 días.',
   consulta: 'Hola, quiero hacer una consulta sobre StockNext.',
   mensual: 'Hola, quiero consultar por el plan mensual de StockNext.',
   trimestral: 'Hola, quiero consultar por el plan trimestral de StockNext.',
@@ -59,14 +59,14 @@ export const navegacion = [
 ] as const;
 
 export const heroe = {
-  etiqueta: 'Gestión simple para tu comercio',
-  titulo: 'Tu negocio, más claro.',
-  tituloDestacado: 'Todo en un solo lugar.',
+  etiqueta: 'Control simple de stock y ventas',
+  titulo: 'Sabé qué tenés,',
+  tituloDestacado: 'qué vendés y qué reponer.',
   descripcion:
-    'Controlá tus productos, ventas y stock desde una plataforma pensada para acompañar el día a día de tu comercio.',
-  ctaPrincipal: 'Probalo 14 días gratis',
+    'StockNext reúne tus productos, el stock y las ventas en un solo lugar para que tengas el control real de tu comercio y dejes de depender de planillas.',
+  ctaPrincipal: 'Probalo 30 días gratis',
   ctaSecundario: 'Ver cómo funciona',
-  nota: '14 días gratis, sin tarjeta',
+  nota: '30 días gratis, sin tarjeta',
   senales: [
   'Gestión simple y organizada',
   'Para computadora, tablet y celular',
@@ -530,12 +530,12 @@ export const preguntasFrecuentes = {
     {
       pregunta: '¿Cómo solicito una demo?',
       respuesta:
-        'Escribinos por WhatsApp y coordinamos tu acceso de prueba de 14 días para que puedas conocer y utilizar StockNext.',
+        'Escribinos por WhatsApp y coordinamos tu acceso de prueba de 30 días para que puedas conocer y utilizar StockNext.',
     },
     {
       pregunta: '¿Necesito tarjeta para probar?',
       respuesta:
-        'No. La prueba es de 14 días gratis y no necesitás ingresar una tarjeta.',
+        'No. La prueba es de 30 días gratis y no necesitás ingresar una tarjeta.',
     },
     {
       pregunta: '¿Necesito instalar algo?',
@@ -608,7 +608,7 @@ export const preguntasFrecuentes = {
 export const ctaFinal = {
   titulo: 'Empezá a tener el control de tu comercio',
   descripcion:
-    'Conocé StockNext, solicitá tu demo y probá sus herramientas durante 14 días sin costo.',
+    'Conocé StockNext, solicitá tu demo y probá sus herramientas durante 30 días sin costo.',
   boton: 'Solicitar demo gratis',
   secundario: 'O escribinos por email',
 } as const;
