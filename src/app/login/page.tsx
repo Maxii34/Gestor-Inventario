@@ -12,7 +12,7 @@ import {
   LuEyeOff,
   LuHouse,
   LuLockKeyhole,
-  LuShieldCheck,
+  LuTrendingUp,
 } from 'react-icons/lu';
 import { BrandLockup, Button, Input } from '@/components';
 import { useAuth } from '@/context/AuthContext';
@@ -22,18 +22,21 @@ import { LoginNotice } from './LoginNotice';
 const DESTACADOS = [
   {
     icono: LuBoxes,
-    titulo: 'Stock en tiempo real',
-    descripcion: 'Productos, movimientos y niveles de inventario siempre actualizados.',
+    titulo: 'Stock y movimientos',
+    descripcion:
+      'Productos, entradas, salidas y niveles mínimos de inventario siempre al día.',
   },
   {
     icono: LuChartColumn,
     titulo: 'Ventas y recaudación',
-    descripcion: 'Registra ventas y consulta la recaudación por período al instante.',
+    descripcion:
+      'Registrá ventas con sus medios de pago y consultá la recaudación por período.',
   },
   {
-    icono: LuShieldCheck,
-    titulo: 'Acceso por roles',
-    descripcion: 'Administradores y vendedores con permisos diferenciados.',
+    icono: LuTrendingUp,
+    titulo: 'Estadísticas para decidir',
+    descripcion:
+      'Ganancia, margen, ticket promedio y evolución de tus ventas en un vistazo.',
   },
 ];
 
@@ -127,7 +130,7 @@ export default function LoginPage() {
           >
             <BrandLockup
               variant="dark"
-              subtitle="Gestión inteligente de tu negocio"
+              subtitle="Stock, ventas y estadísticas en un solo lugar"
             />
           </motion.div>
         </div>
@@ -139,7 +142,7 @@ export default function LoginPage() {
           transition={{ duration: 0.5, delay: 0.15 }}
         >
           <h1 className="max-w-md text-3xl font-bold tracking-tight xl:text-4xl">
-            Todo tu negocio, bajo control en un solo lugar.
+            Sabé qué tenés, qué vendés y cómo crece tu negocio.
           </h1>
           <ul className="mt-10 flex flex-col gap-6">
             {DESTACADOS.map((item, index) => (
@@ -172,7 +175,7 @@ export default function LoginPage() {
         </motion.p>
       </section>
 
-      <main className="relative flex items-center justify-center overflow-hidden bg-white px-4 py-10 sm:px-8">
+      <main className="relative flex items-center justify-center overflow-hidden bg-white px-4 py-6 sm:px-8">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-zinc-100 blur-3xl"
@@ -186,21 +189,21 @@ export default function LoginPage() {
           <div className="lg:hidden">
             <BrandLockup
               size="sm"
-              subtitle="Gestión inteligente de tu negocio"
+              subtitle="Stock, ventas y estadísticas en un solo lugar"
             />
           </div>
 
           <span className="inline-flex w-fit items-center rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-semibold text-zinc-600">
             Acceso al sistema
           </span>
-          <h2 className="mt-4 text-2xl font-bold tracking-tight text-zinc-900">
+          <h2 className="mt-3 text-2xl font-bold tracking-tight text-zinc-900">
             Bienvenido de nuevo
           </h2>
           <p className="mt-1 text-sm text-zinc-500">
             Ingresa tus credenciales para continuar.
           </p>
 
-          <form onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
+          <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-3">
             <Input
               label="Comercio"
               type="text"
@@ -262,7 +265,7 @@ export default function LoginPage() {
                 {error}
               </p>
             )}
-            <div className="flex items-start gap-2.5 rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-2.5 text-indigo-950">
+            <div className="flex items-start gap-2.5 rounded-lg border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-indigo-950">
               <LuCircleHelp
                 aria-hidden="true"
                 size={16}
@@ -277,13 +280,13 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-8 flex items-center gap-3 text-xs text-zinc-400" aria-hidden="true">
+          <div className="mt-5 flex items-center gap-3 text-xs text-zinc-400" aria-hidden="true">
             <span className="h-px flex-1 bg-zinc-200" />
             <span>Acceso restringido al personal</span>
             <span className="h-px flex-1 bg-zinc-200" />
           </div>
 
-          <ul className="mt-4 flex flex-col gap-2.5 rounded-lg border border-sky-100 bg-sky-50/60 p-3">
+          <ul className="mt-3 flex flex-col gap-2 rounded-lg border border-sky-100 bg-sky-50/60 p-2.5">
             <li className="flex items-center gap-2 text-xs leading-5 text-sky-950">
               <LuLockKeyhole aria-hidden="true" size={14} className="shrink-0 text-sky-700" />
               Tu sesión está protegida. No compartas tu contraseña.
@@ -293,23 +296,6 @@ export default function LoginPage() {
               ¿Problemas para ingresar? Contacta a un administrador.
             </li>
           </ul>
-
-          <nav aria-label="Información legal" className="mt-3 flex justify-center gap-4">
-            <a
-              href="#politica-de-privacidad"
-              onClick={(event) => event.preventDefault()}
-              className="text-xs text-zinc-500 underline-offset-4 transition hover:text-zinc-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-            >
-              Política de privacidad
-            </a>
-            <a
-              href="#terminos-y-condiciones"
-              onClick={(event) => event.preventDefault()}
-              className="text-xs text-zinc-500 underline-offset-4 transition hover:text-zinc-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-            >
-              Términos y condiciones
-            </a>
-          </nav>
           </motion.div>
         </div>
       </main>
